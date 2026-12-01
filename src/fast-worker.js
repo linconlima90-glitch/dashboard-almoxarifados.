@@ -60,6 +60,90 @@ export default {
         }
       }).transform(response);
     }
+
+    // Display-only location names shared by all management and farm views.
+    // Never rewrite ERP identifiers, stock records, filter values, or financial data.
+    if (response.headers.get('content-type')?.includes('text/html')) {
+      response = new HTMLRewriter().on('body', {
+        element(el) {
+          el.append(`<script>
+          (() => {
+            const aliases = [
+              [/\\bF\\s+SS\\s+FRANCISCO\\b/gi, 'FAZENDA SACO SÃO FRANCISCO'],
+              [/\\bF\\s+S\\s+TAPERA\\b/gi, 'FAZENDA SACO DA TAPERA'],
+              [/\\bF\\s+SJ\\b/gi, 'FAZENDA SÃO JOÃO'],
+              [/\\bF\\s+CHUA\\b/gi, 'FAZENDA CHUÁ'],
+              [/\\bF\\s+B\\s+RETIRO\\b/gi, 'FAZENDA BOM RETIRO'],
+              [/\\bF\\s+PONTAL\\b/gi, 'FAZENDA PONTAL'],
+              [/\\bG\\s+B\\s+RETIRO\\b/gi, 'GRANJA BOM RETIRO'],
+              [/\\bG\\s+GERIBA\\b/gi, 'GRANJA GERIBÁ'],
+              [/\\bG\\s+S\\s+CRUZ\\b/gi, 'GRANJA SANTA CRUZ']
+            ];
+            const normalize = (value) => aliases.reduce((s, [pattern, name]) => s.replace(pattern, name), value);
+            const skip = new Set(['SCRIPT','STYLE','NOSCRIPT','TEXTAREA','CODE','PRE','SVG']);
+            let running = false;
+            function update(node) {
+              if (!node || node.nodeType !== 1 || skip.has(node.tagName)) return;
+              if (node.hasAttribute('title')) {
+                const v = node.getAttribute('title');
+                const n = normalize(v); if (n !== v) node.setAttribute('title', n);
+              }
+              if (node.hasAttribute('aria-label')) {
+                const v = node.getAttribute('aria-label');
+                const n = normalize(v); if (n !== v) node.setAttribute('aria-label', n);
+              }
+              const walker = document.createTreeWalker(node, NodeFilter.SHOW_TEXT, {
+                acceptNode(t) {
+                  const parent = t.parentElement;
+                  return parent && !skip.has(parent.tagName) && !parent.closest('script,style,noscript,textarea,code,pre,svg')
+                    ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT;
+                }
+              });
+              let t;
+              while ((t = walker.nextNode())) {
+                const n = normalize(t.nodeValue);
+                if (n !== t.nodeValue) t.nodeValue = n;
+              }
+              if (node.querySelectorAll) node.querySelectorAll('[title],[aria-label]').forEach(child => {
+                for (const attr of ['title','aria-label']) {
+                  if (!child.hasAttribute(attr)) continue;
+                  const v=child.getAttribute(attr), n=normalize(v);
+                  if (n!==v) child.setAttribute(attr,n);
+                }
+              });
+            }
+            function sync() {
+              if (running) return;
+              running = true;
+              try { update(document.body); } finally { running = false; }
+            }
+            const observer = new MutationObserver((records) => {
+              if (running) return;
+              for (const record of records) {
+                if (record.type === 'characterData') {
+                  const t=record.target, parent=t.parentElement;
+                  if (parent && !parent.closest('script,style,noscript,textarea,code,pre,svg')) {
+                    const n=normalize(t.nodeValue);
+                    if (n!==t.nodeValue) t.nodeValue=n;
+                  }
+                } else if (record.type === 'childList') {
+                  record.addedNodes.forEach(n => {
+                    if (n.nodeType === 3) {
+                      const v=normalize(n.nodeValue);
+                      if (v!==n.nodeValue) n.nodeValue=v;
+                    } else update(n);
+                  });
+                }
+              }
+            });
+            sync();
+            observer.observe(document.body, { subtree:true, childList:true, characterData:true });
+          })();
+          </script>`, { html: true });
+        }
+      }).transform(response);
+    }
+
     const headers = new Headers(response.headers);
     const hashedAsset = /^\/_fast\/[a-z0-9-]+-[0-9a-f]{16}\.js$/.test(url.pathname);
     const cacheable = hashedAsset && (response.status === 200 || response.status === 304);
