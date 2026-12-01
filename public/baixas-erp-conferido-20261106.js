@@ -187,6 +187,9 @@
       '<p class="dbx-audit">Fonte: '+esc(source.meta.sourceFile)+' · histórico até 06/11/2026. '+
       '2024 é consultivo e <b>não entra no cálculo do estoque mínimo</b>. Estoque mínimo: 2025 e janeiro–outubro/2026, cobertura de 2 meses. '+
       'Dados financeiros reconciliados pelo Custo_Total do ERP. Os saldos físicos não são alterados nesta tela.</p>';
+    if(typeof window.DB_BAIXAS_EXPORT?.mount==='function'){
+      window.DB_BAIXAS_EXPORT.mount(panel,filtered,source,state);
+    }
     const sortSelect=panel.querySelector('#dbx-sort-items');
     if(sortSelect)sortSelect.addEventListener('change',event=>{
       state.sort=event.target.value==='quantity'?'quantity':'value';
