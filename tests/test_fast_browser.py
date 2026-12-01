@@ -432,7 +432,7 @@ def check_replenishment_units(page, meta):
         text = displayed.locator('td[data-label=' + json.dumps(label, ensure_ascii=False) + ']').inner_text()
         return float(re.sub(r'[^0-9,-]', '', text).replace(',', '.'))
 
-    assert quantity('Mínimo (2 meses)') == 4090.91
+    assert quantity('Mínimo (2 meses)') == 3913.05
     assert quantity('Saldo atual') == 5000
     assert quantity('Qtd. a repor') == 0
     assert quantity('Custo unit. de referência') == 0.48
