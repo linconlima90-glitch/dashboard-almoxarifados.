@@ -1018,7 +1018,7 @@ with sync_playwright() as p:
                 adjustment:window.DB_APPROVED_PRODUCT_COST_AUDIT?.deltaCents||0
             })""")
             assert stockmeta['emitted']==EXPECTED_STOCK_DATE, stockmeta
-            assert abs(stockmeta['total']-(EXPECTED_STOCK_ERP+stockmeta['adjustment']/100))<0.01 and stockmeta['warehouses']==9, stockmeta
+            assert abs(stockmeta['total']-(EXPECTED_STOCK_ERP+stockmeta['adjustment']/100))<0.01 and stockmeta['warehouses']==CURRENT_STOCK_AUDIT['stockWarehouses'], stockmeta
             assert stockmeta['preserveHistory'] and stockmeta['preserveMin'], stockmeta
             # CDI demand must read the current physical 30115 stock by product
             # and unit, including products added after the original base.
