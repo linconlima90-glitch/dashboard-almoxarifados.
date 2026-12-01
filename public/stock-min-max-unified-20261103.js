@@ -1002,7 +1002,7 @@
       const style=document.createElement('style');style.id='db-stock-unified-css';
       style.textContent=[
         '#view-minimo.db-unified-stock > :not(#db-stock-maximum){display:none!important}',
-        '#db-stock-maximum{display:block;margin:0 0 20px;border:1px solid #d4e4d9;border-radius:14px;background:#fff;overflow:hidden;color:#253b2e;font:12px Arial,Helvetica,sans-serif}',
+        '#db-stock-maximum{display:block;margin:0 0 20px;border:1px solid #d4e4d9;border-radius:14px;background:#fff;overflow:visible;color:#253b2e;font:12px Arial,Helvetica,sans-serif}',
         '#db-stock-maximum .dbmx-head{padding:21px 22px;background:linear-gradient(110deg,#e8f5eb,#f9fcfa);border-bottom:1px solid #d5e5d9}',
         '#db-stock-maximum h2{margin:0 0 6px;font-size:21px;color:#125c32}',
         '#db-stock-maximum .dbmx-sub{font-size:12px;color:#547160;line-height:1.5}',
