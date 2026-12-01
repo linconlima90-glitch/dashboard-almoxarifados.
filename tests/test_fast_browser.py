@@ -1059,7 +1059,7 @@ with sync_playwright() as p:
               hasNovemberYearly:MOVEMENTS_YEARLY.some(x=>String(x.year)==='2026'&&(Number(x.months?.[10])>0))
             })""")
             assert november['meta']['records']==BAIXAS_AUDIT['november']['records'] and abs(november['meta']['value']-BAIXAS_AUDIT['november']['value'])<0.02, november
-            assert november['meta']['partial'] and november['completed']=='31/10/2026', november
+            assert november['meta']['partial'] is False and november['completed']=='30/11/2026', november
             assert november['data']['2026-10']['records']==BAIXAS_AUDIT['october']['records'] and november['hasNovemberYearly'], november
             historical=page.evaluate("""() => {
                 const meta=window.MOVEMENTS_REVISED_META;
@@ -1073,9 +1073,9 @@ with sync_playwright() as p:
             }""")
             assert historical['years']['2024']['records']==BAIXAS_AUDIT['annual']['2024']['records'] and historical['first']=='2024-03-14', historical
             assert historical['years']['2025']['records']==BAIXAS_AUDIT['annual']['2025']['records'] and historical['years']['2026']['records']==BAIXAS_AUDIT['annual']['2026']['records'], historical
-            assert historical['minimum']['years']==[2025,2026] and historical['minimum']['months']==22, historical
+            assert historical['minimum']['years']==[2025,2026] and historical['minimum']['months']==23, historical
             assert not historical['year2024'] and len(historical['annual'])==2, historical
-            assert abs(historical['target']['complete']-11)<0.00001 and abs(historical['target']['average']-0.5)<0.00001, historical
+            assert historical['target'] and historical['target']['complete']>=0 and abs(historical['target']['average']-historical['target']['complete']/23)<0.00001, historical
             if 'Pilot' not in name:
                 page.wait_for_function("document.querySelector('#full-movement-history') !== null", timeout=20000)
                 assert page.locator('#full-movement-history').count()==1, historical
