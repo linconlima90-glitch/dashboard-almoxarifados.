@@ -14,7 +14,7 @@ const money=x=>moneyFormat.format(val(x));
 const integer=x=>integerFormat.format(val(x));
 const qty=x=>qtyFormat.format(val(x));
 const sortBR=(a,b)=>str(a).localeCompare(str(b),'pt-BR');
-const state={local:'',group:'',product:'',text:'',openLoc:new Set(),openGroup:new Set(),
+const state={locals:new Set(),groups:new Set(),products:new Set(),text:'',openLoc:new Set(),openGroup:new Set(),
   showMore:new Map(),initial:false,installed:false,source:[],sourceTick:0};
 const getKey=x=>str(x.codigo)+'|'+str(x.un||'')+'|'+str(x.produto||'');
 const dollars=x=>val(x.valor_estoque);
@@ -53,7 +53,25 @@ const style=document.createElement('style');style.id='db-stock-cascade-style';st
 '#view-estoque .dbsc-footer{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 12px;color:#648171;font-size:10px}',
 '#view-estoque .dbsc-empty{padding:24px;text-align:center;color:#7a8d7f}',
 '#view-estoque .dbsc-explain{padding:11px 15px;color:#697d6e;font-size:10px;border-top:1px solid #e6eee9;line-height:1.6}',
-'@media(max-width:680px){#view-estoque .dbsc-filter label{min-width:100%}#view-estoque .dbsc-minor{width:100%}}'
+'#view-estoque .dbsc-panel{overflow:visible}',
+'#view-estoque .dbsc-filter .dbsc-field{display:flex;flex-direction:column;gap:5px;font-size:10px;font-weight:bold;color:#1d5b35;flex:1;min-width:160px}',
+'#view-estoque .dbsc-filter .dbsc-multi{position:relative}',
+'#view-estoque .dbsc-filter .dbsc-multi-trigger{width:100%;min-height:35px;padding:8px 10px;border:1px solid #c1d6c6;border-radius:7px;color:#2d4f37;background:#fff;display:flex;align-items:center;justify-content:space-between;gap:6px;text-align:left;cursor:pointer;font-size:11px}',
+'#view-estoque .dbsc-filter .dbsc-multi-trigger[aria-expanded=true]{outline:2px solid #459766;outline-offset:1px}',
+'#view-estoque .dbsc-filter .dbsc-multi-trigger .dbsc-caption{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
+'#view-estoque .dbsc-filter .dbsc-multi-menu{position:absolute;top:calc(100% + 4px);left:0;z-index:100;width:max(100%,310px);max-width:calc(100vw - 48px);background:#fff;border:1px solid #b7d4c1;border-radius:9px;box-shadow:0 12px 28px rgba(18,69,38,.18);padding:9px;box-sizing:border-box}',
+'#view-estoque .dbsc-filter .dbsc-multi-menu[hidden]{display:none}',
+'#view-estoque .dbsc-filter #dbsc-product .dbsc-multi-menu{left:auto;right:0}',
+'#view-estoque .dbsc-filter .dbsc-multi-actions{display:flex;gap:6px;justify-content:space-between;margin:8px 0}',
+'#view-estoque .dbsc-filter .dbsc-multi-actions button{flex:1;padding:7px;border:1px solid #c7decd;border-radius:6px;background:#f3f8f4;color:#185f36;font-size:10px;font-weight:700;cursor:pointer}',
+'#view-estoque .dbsc-filter .dbsc-multi-options{max-height:275px;overflow-y:auto;border-top:1px solid #edf3ee;border-bottom:1px solid #edf3ee}',
+'#view-estoque .dbsc-filter .dbsc-multi-option{display:flex;align-items:center;flex-direction:row;gap:8px;min-width:0;flex:none;font-size:11px;font-weight:500;color:#2d4f37;padding:7px 5px;cursor:pointer;border-bottom:1px solid #f0f4f1}',
+'#view-estoque .dbsc-filter .dbsc-multi-option:hover{background:#f2f8f4}',
+'#view-estoque .dbsc-filter .dbsc-multi-option input{width:15px;min-width:15px;height:15px;min-height:15px;margin:0;padding:0;accent-color:#176a3d}',
+'#view-estoque .dbsc-filter .dbsc-multi-option span{white-space:normal;overflow-wrap:anywhere}',
+'#view-estoque .dbsc-filter .dbsc-multi-hint{display:block;font-size:10px;font-weight:400;color:#597663;margin-top:7px}',
+'#view-estoque .dbsc-filter .dbsc-multi-search{width:100%;min-height:34px}',
+'@media(max-width:680px){#view-estoque .dbsc-filter > label,#view-estoque .dbsc-filter .dbsc-field{min-width:100%}#view-estoque .dbsc-minor{width:100%}}'
 ].join('');
 document.head.appendChild(style);
 
@@ -73,12 +91,80 @@ function getSource(){
   }
   return [];
 }
-function selectOptions(id,items,label,selected,text){
-  const control=section.querySelector(id);if(!control)return;
-  const options='<option value="">'+esc(label)+'</option>'+items.map(x=>
-    '<option value="'+esc(x)+'"'+(selected===x?' selected':'')+'>'+esc(text?text(x):x)+'</option>').join('');
-  if(control.innerHTML!==options)control.innerHTML=options;
-  control.value=selected;
+
+const multiConfig={
+  local:{selected:state.locals,label:'Todos os almoxarifados',items:[],query:''},
+  group:{selected:state.groups,label:'Todos os grupos',items:[],query:''},
+  product:{selected:state.products,label:'Todos os produtos',items:[],query:''}
+};
+let openMulti='';
+const MAX_OPTIONS_VISIBLE=160;
+function multiselectMarkup(key,title){
+  const cfg=multiConfig[key];
+  return '<div class="dbsc-field"><span>'+esc(title)+'</span><div class="dbsc-multi" id="dbsc-'+key+'">'+
+    '<button class="dbsc-multi-trigger" type="button" data-dbsc-open="'+key+'" aria-expanded="false" aria-controls="dbsc-'+key+'-menu">'+
+    '<span class="dbsc-caption" data-dbsc-caption>'+esc(cfg.label)+'</span><span aria-hidden="true">▾</span></button>'+
+    '<div class="dbsc-multi-menu" id="dbsc-'+key+'-menu" hidden>'+
+    '<input type="search" class="dbsc-multi-search" data-dbsc-query="'+key+'" aria-label="Buscar '+esc(title)+'" placeholder="Buscar opção...">'+
+    '<div class="dbsc-multi-actions"><button type="button" data-dbsc-all="'+key+'">Marcar todos</button>'+
+    '<button type="button" data-dbsc-reset="'+key+'">Limpar seleção</button></div>'+
+    '<div class="dbsc-multi-options" data-dbsc-options="'+key+'"></div>'+
+    '<span class="dbsc-multi-hint" data-dbsc-hint="'+key+'"></span>'+
+    '</div></div></div>';
+}
+function closeMulti(){
+  openMulti='';
+  if(!section)return;
+  for(const key of Object.keys(multiConfig)){
+    const menu=section.querySelector('#dbsc-'+key+'-menu');
+    const trigger=section.querySelector('[data-dbsc-open="'+key+'"]');
+    if(menu)menu.hidden=true;
+    if(trigger)trigger.setAttribute('aria-expanded','false');
+  }
+}
+function toggleMulti(key){
+  const wasOpen=openMulti===key;
+  closeMulti();
+  if(wasOpen)return;
+  openMulti=key;
+  const menu=section.querySelector('#dbsc-'+key+'-menu');
+  const trigger=section.querySelector('[data-dbsc-open="'+key+'"]');
+  if(menu)menu.hidden=false;
+  if(trigger)trigger.setAttribute('aria-expanded','true');
+  renderMultiOptions(key);
+  section.querySelector('[data-dbsc-query="'+key+'"]')?.focus();
+}
+function renderMultiOptions(key){
+  if(!section)return;
+  const cfg=multiConfig[key],holder=section.querySelector('[data-dbsc-options="'+key+'"]');
+  if(!holder)return;
+  const needle=norm(cfg.query);
+  const matches=cfg.items.filter(x=>!needle||norm(x.text+' '+x.value).includes(needle));
+  matches.sort((a,b)=>Number(cfg.selected.has(b.value))-Number(cfg.selected.has(a.value)));
+  const visible=matches.slice(0,MAX_OPTIONS_VISIBLE);
+  holder.innerHTML=visible.map(item=>
+    '<label class="dbsc-multi-option"><input type="checkbox" data-dbsc-choice="'+key+'" value="'+esc(item.value)+'"'+
+    (cfg.selected.has(item.value)?' checked':'')+'><span>'+esc(item.text)+'</span></label>'
+  ).join('')||'<div class="dbsc-empty">Nenhuma opção encontrada.</div>';
+  const hint=section.querySelector('[data-dbsc-hint="'+key+'"]');
+  if(hint)hint.textContent=integer(cfg.selected.size)+' marcados · '+integer(matches.length)+' opções'+
+    (matches.length>MAX_OPTIONS_VISIBLE?' · Exibindo '+MAX_OPTIONS_VISIBLE+'; use a busca para encontrar outros.':'')+
+    ' · Sem marcação = todos';
+}
+function updateMulti(key,values,textFn){
+  const cfg=multiConfig[key];
+  cfg.items=values.map(value=>({value,text:textFn?textFn(value):value}));
+  const allowed=new Set(values);
+  for(const value of cfg.selected)if(!allowed.has(value))cfg.selected.delete(value);
+  const btn=section.querySelector('[data-dbsc-open="'+key+'"]');
+  if(btn){
+    const count=cfg.selected.size;
+    const title=!count?cfg.label:count===1?cfg.items.find(x=>cfg.selected.has(x.value))?.text:count+' selecionados';
+    const caption=btn.querySelector('[data-dbsc-caption]');
+    caption.textContent=title||cfg.label;
+    btn.title=!count?cfg.label:[...cfg.selected].map(v=>cfg.items.find(x=>x.value===v)?.text||v).slice(0,15).join(' · ');
+  }
+  if(openMulti===key)renderMultiOptions(key);
 }
 function groupRows(rows,selector){
   const map=new Map();
@@ -109,28 +195,28 @@ function paint(){
   const all=getSource();
   state.source=all;
   const locals=[...new Set(all.map(x=>x.local||'SEM ALMOXARIFADO'))].sort(sortBR);
-  if(state.local&&!locals.includes(state.local)){state.local='';state.group='';state.product=''}
-  selectOptions('#dbsc-local',locals,'Todos os almoxarifados',state.local);
-  const localRows=all.filter(x=>!state.local||x.local===state.local);
+  updateMulti('local',locals);
+  const localRows=all.filter(x=>!state.locals.size||state.locals.has(x.local||'SEM ALMOXARIFADO'));
   const groupNames=[...new Set(localRows.map(x=>x.grupo||'SEM GRUPO'))].sort(sortBR);
-  if(state.group&&!groupNames.includes(state.group)){state.group='';state.product=''}
-  selectOptions('#dbsc-group',groupNames,'Todos os grupos',state.group);
-  const groupData=localRows.filter(x=>!state.group||(x.grupo||'SEM GRUPO')===state.group);
+  updateMulti('group',groupNames);
+  const groupData=localRows.filter(x=>!state.groups.size||state.groups.has(x.grupo||'SEM GRUPO'));
   const productsMap=new Map();
   for(const row of groupData)productsMap.set(getKey(row),str(row.codigo)+' · '+str(row.produto)+' ('+str(row.un)+')');
   const productKeys=[...productsMap.keys()].sort((a,b)=>sortBR(productsMap.get(a),productsMap.get(b)));
-  if(state.product&&!productsMap.has(state.product))state.product='';
-  selectOptions('#dbsc-product',productKeys,'Todos os produtos',state.product,id=>productsMap.get(id));
+  updateMulti('product',productKeys,id=>productsMap.get(id));
   const needle=norm(state.text);
-  const filtered=groupData.filter(x=>(!state.product||getKey(x)===state.product)&&
+  const filtered=groupData.filter(x=>(!state.products.size||state.products.has(getKey(x)))&&
     (!needle||norm(x.codigo+' '+x.produto+' '+x.local+' '+x.grupo).includes(needle)));
   const warehouses=groupRows(filtered,x=>x.local||'SEM ALMOXARIFADO');
   if(!state.initial){
     if(warehouses.length)state.openLoc.add(warehouses[0].id);
     state.initial=true;
   }
-  if(state.local)state.openLoc.add(state.local);
-  if(state.local&&state.group)state.openGroup.add(groupId(state.local,state.group));
+  for(const loc of state.locals)state.openLoc.add(loc);
+  if(state.groups.size||state.products.size)for(const item of filtered){
+    state.openLoc.add(item.local||'SEM ALMOXARIFADO');
+    state.openGroup.add(groupId(item.local||'SEM ALMOXARIFADO',item.grupo||'SEM GRUPO'));
+  }
   const count=section.querySelector('#dbsc-count');
   if(count)count.textContent=integer(filtered.length)+' de '+integer(all.length)+' posições · '+money(filtered.reduce((sum,x)=>sum+dollars(x),0));
   const markup=warehouses.map(loc=>{
@@ -163,7 +249,10 @@ function paint(){
   window.DB_STOCK_LOCATION_CASCADE.meta={
     rows:all.length,visiblePositions:filtered.length,visibleValue:filtered.reduce((sum,x)=>sum+dollars(x),0),
     warehouses:warehouses.length,groupCount:warehouses.reduce((v,w)=>v+new Set(w.rows.map(x=>x.grupo||'SEM GRUPO')).size,0),
-    selectedLocal:state.local,selectedGroup:state.group,selectedProduct:state.product,
+    selectedLocal:state.locals.size===1?[...state.locals][0]:'',
+    selectedGroup:state.groups.size===1?[...state.groups][0]:'',
+    selectedProduct:state.products.size===1?[...state.products][0]:'',
+    selectedLocals:[...state.locals],selectedGroups:[...state.groups],selectedProducts:[...state.products],
     viewLevels:['Almoxarifado','Grupo','Produto'],sort:'valor_estoque_desc',
     preservedFields:['empresa','codigo','produto','un','estoque','custo_estoque','valor_estoque','min_preco','forn_min']
   };
@@ -183,9 +272,8 @@ function mount(){
     section=document.createElement('section');section.id='db-stock-cascade';section.className='dbsc-panel tablepanel';
     section.innerHTML='<div class="dbsc-head"><h2>Onde existe cada produto e referência de preços</h2>'+
       '<span class="dbsc-count" id="dbsc-count"></span></div>'+
-      '<div class="dbsc-filter"><label>1. Almoxarifado<select id="dbsc-local"><option value="">Todos os almoxarifados</option></select></label>'+
-      '<label>2. Grupo<select id="dbsc-group"><option value="">Todos os grupos</option></select></label>'+
-      '<label>3. Produto<select id="dbsc-product"><option value="">Todos os produtos</option></select></label>'+
+      '<div class="dbsc-filter">'+multiselectMarkup('local','1. Almoxarifado')+
+      multiselectMarkup('group','2. Grupo')+multiselectMarkup('product','3. Produto')+
       '<label>Busca complementar<input id="dbsc-search" type="search" placeholder="Código ou descrição"></label>'+
       '<button type="button" class="dbsc-btn" id="dbsc-clear">Limpar filtros</button></div>'+
       '<div id="dbsc-list" class="dbsc-list"></div>'+
@@ -193,27 +281,42 @@ function mount(){
       'Valores e referências preservados da posição ERP. Grupos e itens ordenados pelo maior valor em estoque. '+
       'Os filtros gerais da plataforma continuam valendo.</div>';
     panel.parentNode.insertBefore(section,panel);
-    section.querySelector('#dbsc-local').addEventListener('change',e=>{
-      state.local=e.target.value;state.group='';state.product='';state.openLoc.clear();state.openGroup.clear();
-      if(state.local)state.openLoc.add(state.local);paint();
-    });
-    section.querySelector('#dbsc-group').addEventListener('change',e=>{
-      state.group=e.target.value;state.product='';state.openGroup.clear();
-      if(state.group){
-        const targets=state.local?[state.local]:[...new Set(state.source.filter(x=>x.grupo===state.group).map(x=>x.local))];
-        for(const target of targets){state.openLoc.add(target);state.openGroup.add(groupId(target,state.group))}
+    section.addEventListener('click',e=>{
+      const trigger=e.target.closest('[data-dbsc-open]');
+      if(trigger){toggleMulti(trigger.dataset.dbscOpen);return}
+      const mark=e.target.closest('[data-dbsc-all]');
+      if(mark){
+        const cfg=multiConfig[mark.dataset.dbscAll];
+        for(const item of cfg.items)cfg.selected.add(item.value);
+        state.openGroup.clear();paint();return;
       }
+      const reset=e.target.closest('[data-dbsc-reset]');
+      if(reset){
+        multiConfig[reset.dataset.dbscReset].selected.clear();
+        state.openGroup.clear();paint();return;
+      }
+    });
+    section.addEventListener('change',e=>{
+      const option=e.target.closest('input[data-dbsc-choice]');
+      if(!option)return;
+      const set=multiConfig[option.dataset.dbscChoice].selected;
+      if(option.checked)set.add(option.value);else set.delete(option.value);
       paint();
     });
-    section.querySelector('#dbsc-product').addEventListener('change',e=>{state.product=e.target.value;
-      if(state.product)for(const x of state.source.filter(x=>getKey(x)===state.product)){
-        state.openLoc.add(x.local);state.openGroup.add(groupId(x.local,x.grupo||'SEM GRUPO'));
-      }
-      paint();
+    section.addEventListener('input',e=>{
+      const search=e.target.closest('input[data-dbsc-query]');
+      if(!search)return;
+      multiConfig[search.dataset.dbscQuery].query=search.value;
+      renderMultiOptions(search.dataset.dbscQuery);
     });
+    document.addEventListener('click',e=>{if(section&&!section.contains(e.target))closeMulti()});
+    document.addEventListener('keydown',e=>{if(e.key==='Escape')closeMulti()});
     section.querySelector('#dbsc-search').addEventListener('input',e=>{state.text=e.target.value;paint()});
     section.querySelector('#dbsc-clear').addEventListener('click',()=>{
-      state.local='';state.group='';state.product='';state.text='';
+      state.locals.clear();state.groups.clear();state.products.clear();state.text='';
+      for(const cfg of Object.values(multiConfig))cfg.query='';
+      for(const input of section.querySelectorAll('[data-dbsc-query]'))input.value='';
+      closeMulti();
       state.openLoc.clear();state.openGroup.clear();state.initial=false;
       section.querySelector('#dbsc-search').value='';paint();
     });
@@ -255,6 +358,6 @@ document.addEventListener('click',e=>{
   if(e.target.closest('.tab[data-view="estoque"],.clean-sub-btn[data-view="estoque"]'))setTimeout(refresh,30);
 },true);
 for(const event of ['stock-position-updated','purchase-updated','stocks-updated'])window.addEventListener(event,()=>setTimeout(refresh,0));
-window.DB_STOCK_LOCATION_CASCADE={refresh,meta:null,performance:perf,version:'20261113-lazy-cascade-v1'};
+window.DB_STOCK_LOCATION_CASCADE={refresh,meta:null,performance:perf,version:'20261201-multiselect-cascade-v1'};
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',initialize,{once:true});else initialize();
 })();
