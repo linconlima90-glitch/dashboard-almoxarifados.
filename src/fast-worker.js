@@ -69,15 +69,15 @@ export default {
           el.append(`<script>
           (() => {
             const aliases = [
-              [/\\\bF\\\s+SS\\\s+FRANCISCO\\\b/gi, 'FAZENDA SACO SÃO FRANCISCO'],
-              [/\\\bF\\\s+S\\\s+TAPERA\\\b/gi, 'FAZENDA SACO DA TAPERA'],
-              [/\\\bF\\\s+SJ\\\b/gi, 'FAZENDA SÃO JOÃO'],
-              [/\\\bF\\\s+CHUA\\\b/gi, 'FAZENDA CHUÁ'],
-              [/\\\bF\\\s+B\\\s+RETIRO\\\b/gi, 'FAZENDA BOM RETIRO'],
-              [/\\\bF\\\s+PONTAL\\\b/gi, 'FAZENDA PONTAL'],
-              [/\\\bG\\\s+B\\\s+RETIRO\\\b/gi, 'GRANJA BOM RETIRO'],
-              [/\\\bG\\\s+GERIBA\\\b/gi, 'GRANJA GERIBÁ'],
-              [/\\\bG\\\s+S\\\s+CRUZ\\\b/gi, 'GRANJA SANTA CRUZ']
+              [/\\bF\\s+SS\\s+FRANCISCO\\b/gi, 'FAZENDA SACO SÃO FRANCISCO'],
+              [/\\bF\\s+S\\s+TAPERA\\b/gi, 'FAZENDA SACO DA TAPERA'],
+              [/\\bF\\s+SJ\\b/gi, 'FAZENDA SÃO JOÃO'],
+              [/\\bF\\s+CHUA\\b/gi, 'FAZENDA CHUÁ'],
+              [/\\bF\\s+B\\s+RETIRO\\b/gi, 'FAZENDA BOM RETIRO'],
+              [/\\bF\\s+PONTAL\\b/gi, 'FAZENDA PONTAL'],
+              [/\\bG\\s+B\\s+RETIRO\\b/gi, 'GRANJA BOM RETIRO'],
+              [/\\bG\\s+GERIBA\\b/gi, 'GRANJA GERIBÁ'],
+              [/\\bG\\s+S\\s+CRUZ\\b/gi, 'GRANJA SANTA CRUZ']
             ];
             const normalize = (value) => aliases.reduce((s, [pattern, name]) => s.replace(pattern, name), value);
             const skip = new Set(['SCRIPT','STYLE','NOSCRIPT','TEXTAREA','CODE','PRE','SVG']);
