@@ -48,7 +48,7 @@
         const k=isNetwork?str(x.k??x.codigo):key(x);
         if(!k||k==='undefined|undefined')continue;
         const seen=dest.get(k)||new Set();
-        const end=year==='2026'?10:12;
+        const end=year==='2026'?11:12;
         let withdrawn=0;
         for(let i=0;i<end;i++){
           const value=n(x.months?.[i]);
@@ -238,7 +238,7 @@
       '<td class="num">'+qty(x.buyMax)+'</td></tr>').join('');
     const html='<section class="dbmx-chua-projection" aria-label="Projecao Chuá CDI">'+
       '<div class="dbmx-chua-head"><h3>Projeção integrada · Chuá + CDI</h3>'+
-      '<p>O saldo físico 30115 é único. Primeiro reservamos '+(config.year?'o consumo medio filtrado':'o consumo medio de 2025 + jan–out/2026')+
+      '<p>O saldo físico 30115 é único. Primeiro reservamos '+(config.year?'o consumo medio filtrado':'o consumo medio de 2025 + jan–nov/2026')+
       ' da Fazenda Chuá; só o excedente fica disponível para atender faltas das outras unidades. <b>Não se soma um segundo estoque para o CDI.</b></p></div>'+
       '<div class="dbmx-chua-kpis">'+
       '<div><span>Faltas brutas da rede · mínimo 2 meses</span><strong>'+money(total.minGrossValue)+'</strong></div>'+
@@ -523,7 +523,7 @@
       '<p class="dbmx-monthly-note">Cada barra representa as baixas do produto naquele mês. '+
       'Os meses sem baixa aparecem zerados. Transferências não são somadas ao consumo. '+
       'As unidades são exibidas separadamente, quando diferentes. '+
-      (updated?'As baixas de novembro de 2026 são parciais; a média da reposição permanece calculada com meses completos até outubro. ':'2026 contém janeiro a outubro (meses completos). ')+
+      (updated?'O detalhamento por centro é parcial até 26/11; a média de reposição usa novembro fechado conforme o ERP. ':'2026 contém janeiro a novembro (meses completos). ')+
       'Os totais do gráfico atualizado são da planilha ERP de 26/11/2026 e podem divergir da média de reposição até a conciliação completa.'+
       '</p>';
     if(!rows.length)return intro+
@@ -1135,7 +1135,7 @@
     const selected=included.find(x=>x.name===config.group);
     const period=config.year==='2025'?'2025 · 12 meses completos':
       config.year==='2026'?'2026 · 10 meses completos até outubro':
-      '2025 e 2026 · 22 meses completos até outubro/2026';
+      '2025 e 2026 · 23 meses completos até novembro/2026';
     const searchActive=reason==='search'&&document.activeElement?.id==='dbmx-search';
     const caret=searchActive?document.activeElement.selectionStart:0;
     panel.innerHTML='<div class="dbmx-head"><h2>Estoque mínimo / Estoque máximo</h2>'+
@@ -1201,7 +1201,7 @@
       'Excedente confirmado = saldo acima do teto de '+config.months+' meses (com 3 ou mais meses com baixas e unidade consistente). '+
       'Com menos de 3 meses com baixas, todo saldo físico é sinalizado como excedente <b>provisório</b>: entra nos indicadores de excedente, '+
       'mas não gera compra nem transferência automática. Unidade divergente exige conferência. Pneus, câmaras e cimento '+
-      'continuam excluídos. 2024 e novembro/2026 (parcial) não entram nas médias. '+
+      'continuam excluídos. 2024 e dezembro/2026 (em andamento) não entram nas médias. '+
       'CDI de Peças Chuá usa demanda consolidada da rede e não integra os totais físicos, evitando dupla contagem. '+
       'Possíveis transferências são sugestões sujeitas a conferência de unidade, empresa fiscal e disponibilidade. '+
       'Identidade visual DB: verde e amarelo; alertas apresentados por etiquetas discretas. '+
@@ -1232,7 +1232,7 @@
       columnStatusFilter:true,columnStatusOptions:['all','need','excess'],
       screenshotCardLayout:true,tabLabel:'Estoque mínimo / Estoque máximo',
       allProductColumnsHorizontal:true,purchaseValueColumnHidden:true,
-      withdrawalsFrom:'ERP_MOVEMENTS_YEARLY',withdrawalPeriodMonths:config.year==='2025'?12:config.year==='2026'?10:22,
+      withdrawalsFrom:'ERP_MOVEMENTS_YEARLY',withdrawalPeriodMonths:config.year==='2025'?12:config.year==='2026'?11:23,
       withdrawalTotalsPhysical:withdrawalsByUnit(physical),
       statusColors:{need:'db-yellow',excess:'db-green-dark',ok:'db-green-soft',history:'db-muted'},
       selectedLocal:config.local,selectedGroup:config.group,

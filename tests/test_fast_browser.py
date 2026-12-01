@@ -373,7 +373,7 @@ def check_management_navigation(page):
 
 
 def check_replenishment_units(page, meta):
-    """Conferir a fotografia ERP 27/11 e os indicadores sem segunda conversão de unidades."""
+    """Conferir a fotografia ERP 01/12 e os indicadores sem segunda conversão de unidades."""
     audit = page.evaluate("""() => {
       const same = row => String(row.codigo)==='102793' && String(row.codigo_local)==='50115';
       const stock=STOCK.filter(same),movement=MOVEMENTS.find(same);
@@ -398,8 +398,8 @@ def check_replenishment_units(page, meta):
     assert len(units['changes']) == len(audit['normalization']) == 0, units
     movement = audit['movement']
     assert movement['complete_total'] == 45000, movement
-    assert math.isclose(movement['avg'], 45000 / 22, abs_tol=1e-10), movement
-    assert movement['minimum'] == 4090.91 and movement['stock'] == 5000, movement
+    assert math.isclose(movement['avg'], 45000 / 23, abs_tol=1e-10), movement
+    assert movement['minimum'] == 3913.05 and movement['stock'] == 5000, movement
     assert movement['need'] == movement['need_value'] == 0, movement
     assert math.isclose(movement['cost'], 2419 / 5000, abs_tol=1e-12), movement
 
@@ -1103,11 +1103,11 @@ with sync_playwright() as p:
                   value:Number(document.querySelector('#erp-h-value').textContent.replace(/[^0-9,]/g,'').replace(',','.')),
                   lastDate:document.querySelector('#erp-h-body tr td')?.textContent,
                   request:performance.getEntriesByType('resource').some(x=>
-                    x.name.endsWith('/baixas-detalhe-2026.json.gz?v=20261127'))
+                    x.name.endsWith('/baixas-detalhe-2026.json.gz?v=20261201'))
                 })""")
                 assert daily_history['records']==BAIXAS_AUDIT['annual']['2026']['records'],daily_history
                 assert abs(daily_history['value']-BAIXAS_AUDIT['annual']['2026']['value'])<0.01,daily_history
-                assert daily_history['lastDate']=='26/11/2026' and daily_history['request'],daily_history
+                assert daily_history['lastDate']=='30/11/2026' and daily_history['request'],daily_history
                 page.locator('#full-movement-history > summary').click()
             else:
                 assert not historical['historyPanel'], 'Consulta consolidada nao pertence ao piloto'
@@ -1351,7 +1351,7 @@ with sync_playwright() as p:
                 'need':'db-yellow','excess':'db-green-dark','ok':'db-green-soft','history':'db-muted'}
             assert page.evaluate("window.DB_STOCK_UNIFIED.meta.brandPalette") == 'DB verde/amarelo'
             assert page.evaluate("window.DB_STOCK_UNIFIED.meta.withdrawalsFrom") == 'ERP_MOVEMENTS_YEARLY'
-            assert page.evaluate("window.DB_STOCK_UNIFIED.meta.withdrawalPeriodMonths") == 22
+            assert page.evaluate("window.DB_STOCK_UNIFIED.meta.withdrawalPeriodMonths") == 23
             assert page.evaluate("window.DB_STOCK_UNIFIED.meta.withdrawalTotalsPhysical") is not None
             # Resumo compacto: somente nome, repor e excedente, com quantidade de itens e valor.
             assert panel.locator('.dbmx-withdrawals').count() == 0
@@ -1581,7 +1581,7 @@ with sync_playwright() as p:
             panel.locator('#dbmx-year').select_option('2026')
             page.wait_for_function("window.DB_STOCK_UNIFIED.meta.year==='2026'")
             data26=page.evaluate("window.DB_STOCK_UNIFIED.meta")
-            assert data26['withdrawalPeriodMonths']==10, data26
+            assert data26['withdrawalPeriodMonths']==11, data26
             panel.locator('#dbmx-year').select_option('')
             page.wait_for_function("window.DB_STOCK_UNIFIED.meta.year==='2025+2026'")
             dataAll=page.evaluate("window.DB_STOCK_UNIFIED.meta")
