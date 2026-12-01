@@ -27,7 +27,7 @@
     if(typeof STOCK==='undefined'||!Array.isArray(STOCK)||
        typeof MOVEMENTS==='undefined'||!Array.isArray(MOVEMENTS)||
        typeof PURCHASES==='undefined'||!Array.isArray(PURCHASES)||
-       !(Number(window.MOVEMENTS_REVISED_META?.records)>=19387)||!window.CURRENT_STOCK_META||
+       window.MOVEMENTS_REVISED_META?.records!==21792||!window.CURRENT_STOCK_META||
        !pack?.dict||!Array.isArray(pack.rows)||!window.__MOVEMENT_COMPLETE_20261103_APPLIED) return null;
     const stamp=[pack.meta?.records,pack.meta?.to,window.CURRENT_STOCK_META.emissao,
       STOCK.length,PURCHASES.length,window.MOVEMENTS_REVISED_META.records].join('|');

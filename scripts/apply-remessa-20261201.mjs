@@ -161,8 +161,14 @@ export function applyRemessa20261201(root, out) {
     'sao-joao-no-withdrawals.js','chua-no-withdrawals.js']){
     const original=read(name);
     assert(original.startsWith('window.DB_WITHDRAWAL_HISTORY_2024_2026='));
-    write(name,prelude+original.replace(/^window\.DB_WITHDRAWAL_HISTORY_2024_2026=[^\n]+\n/,'')
-      .replaceAll('27/11/2026','30/11/2026').replaceAll('27/11','30/11'));
+    let updated=original.replace(/^window\.DB_WITHDRAWAL_HISTORY_2024_2026=[^\n]+\n/,'')
+      .replaceAll('27/11/2026','30/11/2026').replaceAll('27/11','30/11');
+    if(name!=='stock-no-withdrawals-tab-20261015.js'){
+      const guard=/window\.MOVEMENTS_REVISED_META\?\.records!==\d+/;
+      assert(guard.test(updated),'A validacao de historico do piloto nao foi encontrada: '+name);
+      updated=updated.replace(guard,'!(Number(window.MOVEMENTS_REVISED_META?.records)>=19387)');
+    }
+    write(name,prelude+updated);
   }
 
   let b64='';
