@@ -66,7 +66,7 @@ export default {
     if (response.headers.get('content-type')?.includes('text/html')) {
       response = new HTMLRewriter().on('body', {
         element(el) {
-          el.append(`<script>
+          el.append(String.raw`<script>
           (() => {
             const aliases = [
               [/\\bF\\s+SS\\s+FRANCISCO\\b/gi, 'FAZENDA SACO SÃO FRANCISCO'],
