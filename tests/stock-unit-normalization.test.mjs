@@ -96,7 +96,7 @@ test('a política não converte custos ou referências de outros produtos', () =
     'Normalizar metros não altera a referência monetária aprovada de outro produto');
 });
 
-test('build real: estoque ERP 27/11 ja traz arame em metros, mantendo o saldo fisico', () => {
+test('build real: estoque ERP 01/12 ja traz arame em metros, mantendo o saldo fisico', () => {
   const dir = path.join(root, 'dist/_fast');
   assert(fs.existsSync(dir), 'Execute node scripts/build-fast.mjs antes da regressão integrada');
   const coreName = fs.readdirSync(dir).find(name => /^core-.*\.js$/.test(name));
@@ -168,8 +168,8 @@ test('build real: estoque ERP 27/11 ja traz arame em metros, mantendo o saldo fi
   const movement = evaluate('MOVEMENTS.find(row=>String(row.codigo)==="102793"&&String(row.codigo_local)==="50115")', 'wire-movement');
   assert(movement);
   assert.equal(movement.complete_total, 45000);
-  assert.equal(movement.avg, 45000 / 22);
-  assert.equal(movement.minimum, 4090.91);
+  assert.equal(movement.avg, 45000 / 23);
+  assert.equal(movement.minimum, 3913.05);
   assert.equal(movement.stock, 5000);
   assert.equal(movement.cost, 2419 / 5000);
   assert.equal(movement.need, 0);
