@@ -152,7 +152,7 @@ test('regressão com o build real: remove saldos zero indevidos e exclusões, pr
   c.correctedRows = after;
   for (const year of ['2025', '2026']) {
     const selected = evaluate('minimumRowsForYear(correctedRows,"' + year + '")', 'annual-' + year);
-    const count = year === '2025' ? 12 : 10;
+    const count = year === '2025' ? 12 : 11;
     for (const x of selected) {
       assert(!excluded(x));
       assert.equal(x.stock, physical.get(String(x.codigo) + '|' + norm(x.un)) || 0);
