@@ -171,7 +171,8 @@ class DashboardInjector {
         '<script src="/economia-unificada-20261109.js?v=20261109-painel-unico-v1"></script>'+ 
         '<script src="/cost-reference-update-tab.js?v=20261113-auditoria-custos-v1"></script>'+
         '<script src="/management-overview-20261126.js?v=20261126-navigation-1"></script>'+
-        '<script src="/purchase-workspace-20261126.js?v=20261126-navigation-1"></script>'),
+        '<script src="/purchase-workspace-20261126.js?v=20261126-navigation-1"></script>') +
+      '<script src="/location-labels.js?v=20261201-global-v4"></script>',
       { html: true }
     );
   }
