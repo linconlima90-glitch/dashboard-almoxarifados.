@@ -185,6 +185,23 @@ function tableRow(x){
     '<td class="num">'+(val(x.min_preco)>0?money(x.min_preco):'—')+'</td>'+
     '<td>'+esc(x.forn_min||'—')+'</td></tr>';
 }
+// Reveal matching places/groups when filter selections change, never while painting.
+// A manual click on a warehouse/group remains respected until the next filter action.
+function expandForFilterSelection(){
+  for(const loc of state.locals)state.openLoc.add(loc);
+  if(!state.groups.size&&!state.products.size)return;
+  const needle=norm(state.text);
+  for(const x of state.source){
+    const local=x.local||'SEM ALMOXARIFADO';
+    const group=x.grupo||'SEM GRUPO';
+    if(state.locals.size&&!state.locals.has(local))continue;
+    if(state.groups.size&&!state.groups.has(group))continue;
+    if(state.products.size&&!state.products.has(getKey(x)))continue;
+    if(needle&&!norm(x.codigo+' '+x.produto+' '+x.local+' '+x.grupo).includes(needle))continue;
+    state.openLoc.add(local);
+    state.openGroup.add(groupId(local,group));
+  }
+}
 function paint(){
   if(!section||!section.isConnected)return;
   // Nao consultar/recriar milhares de linhas fora da aba Estoque.
@@ -212,11 +229,8 @@ function paint(){
     if(warehouses.length)state.openLoc.add(warehouses[0].id);
     state.initial=true;
   }
-  for(const loc of state.locals)state.openLoc.add(loc);
-  if(state.groups.size||state.products.size)for(const item of filtered){
-    state.openLoc.add(item.local||'SEM ALMOXARIFADO');
-    state.openGroup.add(groupId(item.local||'SEM ALMOXARIFADO',item.grupo||'SEM GRUPO'));
-  }
+  // Open/collapse state is managed only by user actions, not each repaint.
+  // This prevents an expanded multiselect from immediately undoing a manual collapse.
   const count=section.querySelector('#dbsc-count');
   if(count)count.textContent=integer(filtered.length)+' de '+integer(all.length)+' posições · '+money(filtered.reduce((sum,x)=>sum+dollars(x),0));
   const markup=warehouses.map(loc=>{
@@ -288,12 +302,12 @@ function mount(){
       if(mark){
         const cfg=multiConfig[mark.dataset.dbscAll];
         for(const item of cfg.items)cfg.selected.add(item.value);
-        state.openGroup.clear();paint();return;
+        state.openGroup.clear();expandForFilterSelection();paint();return;
       }
       const reset=e.target.closest('[data-dbsc-reset]');
       if(reset){
         multiConfig[reset.dataset.dbscReset].selected.clear();
-        state.openGroup.clear();paint();return;
+        state.openGroup.clear();expandForFilterSelection();paint();return;
       }
     });
     section.addEventListener('change',e=>{
@@ -301,7 +315,7 @@ function mount(){
       if(!option)return;
       const set=multiConfig[option.dataset.dbscChoice].selected;
       if(option.checked)set.add(option.value);else set.delete(option.value);
-      paint();
+      expandForFilterSelection();paint();
     });
     section.addEventListener('input',e=>{
       const search=e.target.closest('input[data-dbsc-query]');
@@ -358,6 +372,6 @@ document.addEventListener('click',e=>{
   if(e.target.closest('.tab[data-view="estoque"],.clean-sub-btn[data-view="estoque"]'))setTimeout(refresh,30);
 },true);
 for(const event of ['stock-position-updated','purchase-updated','stocks-updated'])window.addEventListener(event,()=>setTimeout(refresh,0));
-window.DB_STOCK_LOCATION_CASCADE={refresh,meta:null,performance:perf,version:'20261201-multiselect-cascade-v1'};
+window.DB_STOCK_LOCATION_CASCADE={refresh,meta:null,performance:perf,version:'20261201-multiselect-collapse-v2'};
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',initialize,{once:true});else initialize();
 })();
