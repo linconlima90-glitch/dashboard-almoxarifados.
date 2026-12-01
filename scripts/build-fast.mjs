@@ -17,6 +17,7 @@ import { applyStock20261127 } from './apply-stock-20261127.mjs';
 import { applyBaixas20261127 } from './apply-baixas-20261127.mjs';
 import { applyBaixas20261127Evening } from './apply-baixas-20261127-evening.mjs';
 import { applyStock20261127Evening } from './apply-stock-20261127-evening.mjs';
+import { applyRemessa20261201 } from './apply-remessa-20261201.mjs';
 import { applyCdiTransfers20261126 } from './apply-cdi-transfers-20261126.mjs';
 import { applyCdiAllocation20261126 } from './apply-cdi-allocation-20261126.mjs';
 
@@ -26,21 +27,21 @@ const read = name => fs.readFileSync(path.join(root, name), 'utf8');
 // Normalize the templates themselves so group/year/filter renders keep the right labels.
 let source = read('public/index.html')
   .replaceAll('minimumRoundUp(avg*4,', 'minimumRoundUp(avg*(window.STOCK_MINIMUM_MONTHS||2),')
-  .replace("completeMonths=y==='2026'?8:12", "completeMonths=y==='2026'?10:12")
-  .replace('avg=complete/19,minimum', 'avg=complete/22,minimum')
-  .replace('complete_months:19,avg', 'complete_months:22,avg')
+  .replace("completeMonths=y==='2026'?8:12", "completeMonths=y==='2026'?11:12")
+  .replace('avg=complete/19,minimum', 'avg=complete/23,minimum')
+  .replace('complete_months:19,avg', 'complete_months:23,avg')
   .replaceAll('Mínimo 4M', 'Mínimo 2 meses')
   .replaceAll('Mínimo Local 4M', 'Mínimo Local 2 meses')
   .replaceAll('mínimo de 4 meses', 'mínimo de 2 meses')
   .replace('Todos os anos · média com 19 observações completas', 'Todos os anos · média dos meses completos do histórico')
   .replace('2026 · média com jan–ago (8 meses completos); setembro parcial só entra na quantidade total',
-    '2026 · média com jan–out (10 meses completos); novembro parcial não entra na média')
+    '2026 · média com jan–nov (11 meses completos); dezembro em andamento não entra na média')
   .replace(/<div class="notice"><b>Regra do estoque mínimo:<\/b>.*?<\/div>/,
     '<div class="notice"><b>Regra do estoque mínimo:</b> média mensal de consumo × <b>2 meses</b>. '+
     'A necessidade de compra é a diferença positiva entre o mínimo e o estoque atual, arredondada conforme a unidade. '+
     'Em <b>Todos os anos</b>, a média usa somente os meses completos de 2025 e 2026 (2024 apenas consulta). '+
-    'Ao selecionar <b>2025</b>, usa os 12 meses completos; em <b>2026</b>, usa janeiro a outubro (10 meses completos). '+
-    'Novembro parcial aparece somente na quantidade total baixada. O saldo de comparação é sempre o estoque atual. '+
+    'Ao selecionar <b>2025</b>, usa os 12 meses completos; em <b>2026</b>, usa janeiro a novembro (11 meses completos). '+
+    'Dezembro em andamento aparece somente na quantidade total baixada. O saldo de comparação é sempre o estoque atual. '+
     'No filtro anual, combinações local + ano sem cruzamento exato ficam fora do cálculo para evitar rateios estimados. '+
     'O filtro de Status permite selecionar vários status simultaneamente.</div>');
 // Keep the CDI item drilldown aligned with the minimum-stock layout on every route.
@@ -142,6 +143,7 @@ report.baixasAtualizadas20261127Tarde=applyBaixas20261127Evening(root,out);
 report.estoqueAtualizado20261127Tarde=applyStock20261127Evening(root,out);
 report.transferencias20261126=applyCdiTransfers20261126(root,out);
 report.atribuicaoCdi20261126=applyCdiAllocation20261126(root,out);
+report.atualizacao20261201=applyRemessa20261201(root,out);
 const buyPack=JSON.parse(gunzipSync(Buffer.from(read('data/purchases-changes-20261110.b64').trim(),'base64')).toString('utf8'));
 assert.equal(buyPack.meta.sourceSHA256,'9ed21525bbab94802abd56ddf8260c9706f5b15f4a7295d20577b66b8db75405');
 assert.equal(buyPack.added.length,49);assert.equal(buyPack.reprice.length,2);assert.equal(buyPack.economy.length,28);
