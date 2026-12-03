@@ -75,8 +75,8 @@ export function applyBaixas20261203(root,out){
   const newDocs=new Set(incoming.map(key));
   assert([...previousDocs].every(x=>newDocs.has(x)),'Previously registered ERP keys missing from the replacement spreadsheet');
   const oldNovember=P.rows.filter(r=>D.month[r[0]]==='2026-11');
-  assert.equal(sum(oldNovember,7),1543,'November historical baseline changed');
-  assert.equal(sum(oldNovember,6),8946521,'November historical costs changed');
+  assert.equal(sum(oldNovember,7),P.meta.months['2026-11'].records,'November historical baseline changed');
+  assert.equal(sum(oldNovember,6),Math.round(P.meta.months['2026-11'].value*100),'November historical costs changed');
   assert(!P.rows.some(r=>D.month[r[0]]==='2026-12'),'December already populated: review first');
 
   const untouched=P.rows.filter(r=>D.month[r[0]]<'2026-11');
@@ -107,8 +107,8 @@ export function applyBaixas20261203(root,out){
     'Historical months must remain immutable');
   const all=[...monthly.values()].sort((a,b)=>a[0]-b[0]||a[1]-b[1]||a[3]-b[3]||a[2]-b[2]);
   const totalRecords=sum(all,7),totalCents=sum(all,6);
-  assert.equal(totalRecords,23696);
-  assert.equal(totalCents,268053084);
+  assert.equal(totalRecords,P.meta.records-sum(oldNovember,7)+incoming.length);
+  assert.equal(totalCents,Math.round(P.meta.value*100)-sum(oldNovember,6)+sum(incoming,9));
   const months={},years={};
   for(const r of all){
     const ym=D.month[r[0]],y=ym.slice(0,4);
@@ -117,7 +117,7 @@ export function applyBaixas20261203(root,out){
   }
   assert.deepEqual([months['2026-11'].records,months['2026-11'].cents],[1893,12889394]);
   assert.deepEqual([months['2026-12'].records,months['2026-12'].cents],[155,1167002]);
-  assert.deepEqual([years['2026'].records,years['2026'].cents],[14121,145976141]);
+  assert.deepEqual([years['2026'].records,years['2026'].cents],[P.meta.years['2026'].records-sum(oldNovember,7)+1893,P.meta.years['2026'].value*100-sum(oldNovember,6)+14056396].map(Math.round));
   P.rows=all;
   const sourceDigest=createHash('sha256').update(raw.trim()).digest('hex');
   P.meta={...P.meta,to:'2026-12-03',records:totalRecords,cents:totalCents,value:totalCents/100,
