@@ -1146,20 +1146,24 @@ with sync_playwright() as p:
             }"""),flush=True)
             assert cascade.is_visible()
             assert cascade.locator('[data-dbsc-loc]').count()>1
-            assert cascade.locator('#dbsc-local option').count()>1
-            first_stock_local=cascade.locator('#dbsc-local option').nth(1).get_attribute('value')
-            cascade.locator('#dbsc-local').select_option(first_stock_local)
+            # The current stock cascade uses checkbox multiselects, not HTML selects.
+            cascade.locator('[data-dbsc-open="local"]').click()
+            assert cascade.locator('input[data-dbsc-choice="local"]').count()>1
+            first_stock_local=cascade.locator('input[data-dbsc-choice="local"]').first.get_attribute('value')
+            cascade.locator('input[data-dbsc-choice="local"]').first.check()
             local_meta=page.evaluate("window.DB_STOCK_LOCATION_CASCADE.meta")
             assert local_meta['selectedLocal']==first_stock_local and local_meta['visiblePositions']>0,local_meta
             assert cascade.locator('[data-dbsc-loc]').count()==1
-            assert cascade.locator('#dbsc-group option').count()>1
-            first_stock_group=cascade.locator('#dbsc-group option').nth(1).get_attribute('value')
-            cascade.locator('#dbsc-group').select_option(first_stock_group)
+            cascade.locator('[data-dbsc-open="group"]').click()
+            assert cascade.locator('input[data-dbsc-choice="group"]').count()>0
+            first_stock_group=cascade.locator('input[data-dbsc-choice="group"]').first.get_attribute('value')
+            cascade.locator('input[data-dbsc-choice="group"]').first.check()
             group_meta=page.evaluate("window.DB_STOCK_LOCATION_CASCADE.meta")
             assert group_meta['selectedGroup']==first_stock_group and group_meta['visiblePositions']>0,group_meta
-            assert cascade.locator('#dbsc-product option').count()>1
-            first_stock_product=cascade.locator('#dbsc-product option').nth(1).get_attribute('value')
-            cascade.locator('#dbsc-product').select_option(first_stock_product)
+            cascade.locator('[data-dbsc-open="product"]').click()
+            assert cascade.locator('input[data-dbsc-choice="product"]').count()>0
+            first_stock_product=cascade.locator('input[data-dbsc-choice="product"]').first.get_attribute('value')
+            cascade.locator('input[data-dbsc-choice="product"]').first.check()
             item_meta=page.evaluate("window.DB_STOCK_LOCATION_CASCADE.meta")
             assert item_meta['selectedProduct']==first_stock_product and item_meta['visiblePositions']>0,item_meta
             assert cascade.locator('.dbsc-scroll table tbody tr').count()>0
