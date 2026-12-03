@@ -5,7 +5,7 @@
   if(window.DB_BAIXAS_ERP_CONFERIDO)return;
   const rootId='db-baixas-erp-conferido';
   const periodSet={all:['2024','2025','2026'],'2024':['2024'],'2025':['2025'],'2026':['2026'],'2025-2026':['2025','2026']};
-  const state={period:'all',mode:'local',local:'',group:'',locals:[],groups:[],item:'',sort:'value'};
+  const state={period:'all',mode:'local',local:'',group:'',locals:[],groups:[],item:'',sort:'value',openMulti:''};
   const norm=v=>String(v??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase().replace(/\s+/g,' ').trim();
   const outsideScope=v=>['ALMOXARIFADO GERAL G GERIBA','ALMOXARIFADO GERAL G S CRUZ'].includes(norm(v));
   const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -112,6 +112,13 @@
     return '<option value="">'+esc(label)+'</option>'+
       options.map(x=>'<option value="'+esc(x.key)+'">'+esc(x.label||x.key)+'</option>').join('');
   }
+  function multiChoice(level,options,label){
+    const vals=level==='local'?state.locals:state.groups;
+    const summary=!vals.length?label:vals.length===1?vals[0]:vals.length+' selecionados';
+    return '<details class="dbx-multi" data-dbx-multi="'+level+'" '+(state.openMulti===level?'open':'')+'><summary>'+esc(summary)+'</summary><div class="dbx-multi-menu">'+
+      '<label><input type="checkbox" data-dbx-multi-all="'+level+'" '+(!vals.length?'checked':'')+'> Todos</label>'+
+      options.map(x=>'<label><input type="checkbox" data-dbx-multi-option="'+level+'" value="'+esc(x.key)+'" '+(vals.includes(x.key)?'checked':'')+'> '+esc(x.key)+'</label>').join('')+'</div></details>';
+  }
   function cascadePanel(c){
     const products=c.items.map(x=>({key:x.key,label:x.codigo+' · '+x.produto+' ('+x.un+')'}));
     const activeItem=c.items.find(x=>x.key===state.item);
@@ -123,8 +130,8 @@
     return '<div class="dbx-cascade" aria-label="Filtros em cascata das baixas">'+
       '<div class="dbx-cascade-head"><b>Filtro em cascata</b><span>Período → Almoxarifado → Grupo → Produto</span></div>'+
       '<div class="dbx-cascade-grid">'+
-      '<label>1. Almoxarifado <small>(Ctrl para vários)</small><select id="dbx-local" multiple size="5">'+c.locals.map(x=>'<option value="'+esc(x.key)+'" '+(state.locals.includes(x.key)?'selected':'')+'>'+esc(x.key)+'</option>').join('')+'</select></label>'+
-      '<label>2. Grupo <small>(Ctrl para vários)</small><select id="dbx-group" multiple size="5">'+c.groups.map(x=>'<option value="'+esc(x.key)+'" '+(state.groups.includes(x.key)?'selected':'')+'>'+esc(x.key)+'</option>').join('')+'</select></label>'+
+      '<div class="dbx-multi-field"><span>1. Almoxarifado</span>'+multiChoice('local',c.locals,'Todos os almoxarifados')+'</div>'+
+      '<div class="dbx-multi-field"><span>2. Grupo</span>'+multiChoice('group',c.groups,'Todos os grupos')+'</div>'+
       '<label>3. Produto<select id="dbx-item" '+''+'>'+cascadeOptions(products,'Todos os produtos')+'</select></label>'+
       '<button type="button" class="dbx-clear" data-dbx-action="reset" '+(!state.locals.length&&!state.groups.length&&!state.item?'disabled':'')+'>Limpar seleção</button>'+
       '</div><p class="dbx-cascade-path">Exibindo: '+esc(trail.join(' → '))+'</p></div>';
@@ -193,19 +200,22 @@
     panel.querySelector('#dbx-period').addEventListener('change',ev=>{
       state.period=ev.target.value;state.local='';state.group='';state.locals=[];state.groups=[];state.item='';render();
     });
-    for(const level of ['local','group','item']){
-      const control=panel.querySelector('#dbx-'+level);
-      if(level==='item')control.value=state.item;
-      control.addEventListener('change',ev=>{
-        if(level==='item')state.item=ev.target.value;
-        else {
-          state[level==='local'?'locals':'groups']=[...control.selectedOptions].map(o=>o.value);
-          state.local='';state.group='';state.item='';
-          if(level==='local')state.groups=[];
-        }
-        render();
-      });
-    }
+    const productControl=panel.querySelector('#dbx-item');
+    productControl.value=state.item;
+    productControl.addEventListener('change',ev=>{state.item=ev.target.value;render();});
+    panel.querySelectorAll('.dbx-multi').forEach(el=>el.addEventListener('toggle',()=>{
+      if(el.open)state.openMulti=el.dataset.dbxMulti;
+      else if(state.openMulti===el.dataset.dbxMulti)state.openMulti='';
+    }));
+    panel.querySelectorAll('[data-dbx-multi-option],[data-dbx-multi-all]').forEach(el=>el.addEventListener('change',()=>{
+      const level=el.dataset.dbxMultiOption||el.dataset.dbxMultiAll,key=level==='local'?'locals':'groups';
+      if(el.dataset.dbxMultiAll)state[key]=[];
+      else if(el.checked){if(!state[key].includes(el.value))state[key].push(el.value);}
+      else state[key]=state[key].filter(v=>v!==el.value);
+      state.openMulti=level;state.local='';state.group='';state.item='';
+      if(level==='local')state.groups=[];
+      render();
+    }));
   }
   function install(){
     if(panel)return true;
@@ -285,6 +295,17 @@
       @media(max-width:1100px){#${rootId} .dbx-cascade-grid{grid-template-columns:repeat(2,minmax(0,1fr))}#${rootId} .dbx-kpis{grid-template-columns:repeat(3,minmax(0,1fr))}#${rootId} .dbx-bar{grid-template-columns:minmax(160px,35%) minmax(120px,1fr) minmax(100px,125px);gap:8px}}
       @media(max-width:700px){#${rootId} .dbx-cascade-grid{grid-template-columns:1fr}#${rootId} .dbx-head{flex-direction:column;align-items:stretch}#${rootId} .dbx-year{min-width:0}#${rootId} .dbx-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}#${rootId} .dbx-kpis .dbx-total{grid-column:1/-1}#${rootId} .dbx-bar{grid-template-columns:minmax(0,1fr) minmax(90px,120px);gap:8px}#${rootId} .dbx-track{grid-row:2;grid-column:1/-1}#${rootId} .dbx-money{grid-column:2;grid-row:1}}
     `;
+    style.textContent+=`
+       #${rootId} .dbx-multi-field>span{font-size:10px;font-weight:800;display:block;color:#536d5c}
+       #${rootId} .dbx-multi{position:relative;margin-top:5px}
+       #${rootId} .dbx-multi summary{list-style:none;cursor:pointer;height:38px;border:1px solid #c9dfce;border-radius:8px;padding:10px 28px 9px 12px;background:#fbfdfb;color:#125530;font-size:12px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+       #${rootId} .dbx-multi summary::-webkit-details-marker{display:none}
+       #${rootId} .dbx-multi summary:after{content:'⌄';position:absolute;right:12px;top:6px;font-size:19px}
+       #${rootId} .dbx-multi-menu{position:absolute;z-index:80;top:39px;left:0;right:0;background:#fff;border:1px solid #c9dfce;border-radius:9px;box-shadow:0 12px 22px #163d2d30;max-height:260px;overflow:auto;padding:5px}
+       #${rootId} .dbx-multi-menu label{display:flex;align-items:center;gap:8px;cursor:pointer;padding:7px;font-size:12px;font-weight:650}
+       #${rootId} .dbx-multi-menu label:hover{background:#eef8f2}
+       #${rootId} .dbx-multi-menu input{width:15px;height:15px;flex-shrink:0;accent-color:#16733b}
+`;
     document.head.appendChild(style);
     const summary=document.getElementById('baixas-snapshot-2024-2026');
     if(summary?.parentElement===view)summary.after(div);else view.insertBefore(div,cards);
