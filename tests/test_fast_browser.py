@@ -1324,7 +1324,6 @@ with sync_playwright() as p:
             assert panel.locator('.dbmx-kpi').count()==6
             assert panel.locator('#dbmx-months').input_value()=='4'
             assert panel.locator('#dbmx-year').input_value()==''
-            assert panel.locator('#dbmx-mode').input_value()=='all'
             assert panel.locator('.dbmx-local').count()==meta4['warehouseCount']
             assert all(x['needItems']>=0 and x['excessItems']>=0 for x in meta4['locations'])
             assert abs(sum(x['needValue'] for x in meta4['locations'] if not x['virtual']) -
@@ -1343,7 +1342,6 @@ with sync_playwright() as p:
             assert abs(meta3['physicalNeedValue']-meta6['physicalNeedValue'])<0.01
             panel.locator('#dbmx-months').select_option('4')
             page.wait_for_function("window.DB_STOCK_UNIFIED.meta.months===4")
-            panel.locator('#dbmx-mode').select_option('all')
             assert panel.locator('.dbmx-legend--need').count()==1
             assert panel.locator('.dbmx-legend--excess').count()==1
             assert panel.locator('.dbmx-legend--ok').count()==0
@@ -1597,13 +1595,8 @@ with sync_playwright() as p:
             assert all(abs(total - qty25.get(unit,0) - qty26.get(unit,0))<0.03
                        for unit,total in all_qty.items()), (all_qty,qty25,qty26)
             assert set(qty25).union(qty26)==set(all_qty), (all_qty,qty25,qty26)
-            panel.locator('#dbmx-mode').select_option('unknown')
-            assert panel.get_by_text('Revisar histórico', exact=True).count()>=1
-            panel.locator('#dbmx-mode').select_option('need')
-            assert panel.get_by_text('Precisa repor', exact=True).count()>=1
-            panel.locator('#dbmx-mode').select_option('excess')
-            assert panel.get_by_text('Acima do máximo', exact=True).count()>=1
-            panel.locator('#dbmx-mode').select_option('all')
+            # A visao consolidada nao possui mais o antigo filtro global dbmx-mode.
+            # Situações agora podem ser filtradas na tabela de itens por dbmx-table-status.
             assert page.evaluate("window.DB_STOCK_UNIFIED.meta.integrated") is True
 
             # Planejamento de 2 meses: cada saldo fiscal entra uma vez, com
