@@ -133,9 +133,10 @@ test('build real: estoque ERP 01/12 ja traz arame em metros, mantendo o saldo fi
   const matching = stocks.filter(row => String(row.codigo) === '102793' && String(row.codigo_local) === '50115');
   assert.equal(matching.length, 1);
   const wire = matching[0];
-  assert.equal(wire.estoque, 5000);
+  // A posição atualizada pelo ERP em 03/12/2026 tem 1.000 MT e R$ 483,80.
+  assert.equal(wire.estoque, 1000);
   assert.equal(wire.custo_estoque, 0.48);
-  assert.equal(wire.valor_estoque, 2419);
+  assert.equal(wire.valor_estoque, 483.8);
   assert.equal(wire.estoque_erp_original, undefined);
   const audit = c.DB_APPROVED_STOCK_UNIT_AUDIT;
   assert.equal(audit.positions, 0);
