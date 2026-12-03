@@ -117,7 +117,7 @@ export function applyBaixas20261203(root,out){
   }
   assert.deepEqual([months['2026-11'].records,months['2026-11'].cents],[1893,12889394]);
   assert.deepEqual([months['2026-12'].records,months['2026-12'].cents],[155,1167002]);
-  assert.deepEqual([years['2026'].records,years['2026'].cents],[P.meta.years['2026'].records-sum(oldNovember,7)+1893,P.meta.years['2026'].value*100-sum(oldNovember,6)+14056396].map(Math.round));
+  assert.deepEqual([years['2026'].records,years['2026'].cents],[P.meta.years['2026'].records-sum(oldNovember,7)+incoming.length,P.meta.years['2026'].value*100-sum(oldNovember,6)+14056396].map(Math.round));
   P.rows=all;
   const sourceDigest=createHash('sha256').update(raw.trim()).digest('hex');
   P.meta={...P.meta,to:'2026-12-03',records:totalRecords,cents:totalCents,value:totalCents/100,
