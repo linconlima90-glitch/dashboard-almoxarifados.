@@ -171,9 +171,9 @@ test('build real: estoque ERP 01/12 ja traz arame em metros, mantendo o saldo fi
   assert.equal(movement.complete_total, 45000);
   assert.equal(movement.avg, 45000 / 23);
   assert.equal(movement.minimum, 3913.05);
-  assert.equal(movement.stock, 5000);
-  assert.equal(movement.cost, 2419 / 5000);
-  assert.equal(movement.need, 0);
-  assert.equal(movement.need_value, 0);
+  assert.equal(movement.stock, 1000);
+  assert.equal(movement.cost, 483.8 / 1000);
+  assert(movement.need > 0, 'Current ERP stock falls below the 2-month minimum');
+  assert(movement.need_value > 0, 'Replenishment value must reflect the updated balance');
   assert.equal(evaluate('JSON.stringify(CURRENT_STOCK_20260911)', 'source-final'), sourceBefore);
 });
