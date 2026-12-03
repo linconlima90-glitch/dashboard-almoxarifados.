@@ -1200,23 +1200,27 @@ with sync_playwright() as p:
             assert year_cost==round(sum(BAIXAS_AUDIT['annual'][k]['value'] for k in ('2025','2026'))*100), year_cost
             page.locator('#dbx-period').select_option('all')
             assert page.locator('#db-baixas-erp-conferido').is_visible()
-            assert page.locator('#dbx-group').is_disabled()
-            assert page.locator('#dbx-item').is_disabled()
-            first_local=page.locator('#dbx-local option').nth(1).get_attribute('value')
-            assert first_local, 'Nenhum almoxarifado no filtro em cascata'
-            page.locator('#dbx-local').select_option(first_local)
-            assert page.locator('#dbx-group').is_enabled()
-            first_group=page.locator('#dbx-group option').nth(1).get_attribute('value')
-            assert first_group, 'Nenhum grupo para o almoxarifado selecionado'
-            page.locator('#dbx-group').select_option(first_group)
-            assert page.locator('#dbx-item').is_enabled()
+            assert page.locator('.dbx-multi[data-dbx-multi="local"]').is_visible()
+            assert page.locator('.dbx-multi[data-dbx-multi="group"]').is_visible()
+            page.locator('.dbx-multi[data-dbx-multi="local"] summary').click()
+            local_options=page.locator('[data-dbx-multi-option="local"]')
+            assert local_options.count()>1, 'Sem opções de almoxarifado'
+            first_local=local_options.first.get_attribute('value')
+            local_options.first.check()
+            assert page.evaluate("window.DB_BAIXAS_ERP_CONFERIDO.getMeta().localCount")==1
+            page.locator('.dbx-multi[data-dbx-multi="local"] summary').click()
+            page.locator('.dbx-multi[data-dbx-multi="group"] summary').click()
+            group_options=page.locator('[data-dbx-multi-option="group"]')
+            assert group_options.count()>0, 'Sem grupos do almoxarifado selecionado'
+            group_options.first.check()
+            assert page.evaluate("window.DB_BAIXAS_ERP_CONFERIDO.getMeta().filteredRecords")>0
             first_product=page.locator('#dbx-item option').nth(1).get_attribute('value')
-            assert first_product, 'Nenhum produto para o grupo selecionado'
+            assert first_product, 'Sem produtos no filtro'
             page.locator('#dbx-item').select_option(first_product)
             assert page.evaluate("window.DB_BAIXAS_ERP_CONFERIDO.getMeta().filteredRecords")>0
             page.locator('[data-dbx-action="reset"]').click()
-            assert page.locator('#dbx-group').is_disabled()
-            assert page.locator('#dbx-item').is_disabled()
+            assert page.locator('.dbx-multi[data-dbx-multi="local"] summary').inner_text()=='Todos os almoxarifados'
+            assert page.locator('.dbx-multi[data-dbx-multi="group"] summary').inner_text()=='Todos os grupos'
             page.locator('.tab[data-view="executivo"]').evaluate('(el)=>el.click()')
 
         if optimized and 'Pilot' not in name:
