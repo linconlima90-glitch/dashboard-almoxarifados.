@@ -133,9 +133,10 @@ test('build real: estoque ERP 01/12 ja traz arame em metros, mantendo o saldo fi
   const matching = stocks.filter(row => String(row.codigo) === '102793' && String(row.codigo_local) === '50115');
   assert.equal(matching.length, 1);
   const wire = matching[0];
-  assert.equal(wire.estoque, 5000);
+  // A posição atualizada pelo ERP em 03/12/2026 tem 1.000 MT e R$ 483,80.
+  assert.equal(wire.estoque, 1000);
   assert.equal(wire.custo_estoque, 0.48);
-  assert.equal(wire.valor_estoque, 2419);
+  assert.equal(wire.valor_estoque, 483.8);
   assert.equal(wire.estoque_erp_original, undefined);
   const audit = c.DB_APPROVED_STOCK_UNIT_AUDIT;
   assert.equal(audit.positions, 0);
@@ -170,9 +171,9 @@ test('build real: estoque ERP 01/12 ja traz arame em metros, mantendo o saldo fi
   assert.equal(movement.complete_total, 45000);
   assert.equal(movement.avg, 45000 / 23);
   assert.equal(movement.minimum, 3913.05);
-  assert.equal(movement.stock, 5000);
-  assert.equal(movement.cost, 2419 / 5000);
-  assert.equal(movement.need, 0);
-  assert.equal(movement.need_value, 0);
+  assert.equal(movement.stock, 1000);
+  assert.equal(movement.cost, 483.8 / 1000);
+  assert(movement.need > 0, 'Current ERP stock falls below the 2-month minimum');
+  assert(movement.need_value > 0, 'Replenishment value must reflect the updated balance');
   assert.equal(evaluate('JSON.stringify(CURRENT_STOCK_20260911)', 'source-final'), sourceBefore);
 });
