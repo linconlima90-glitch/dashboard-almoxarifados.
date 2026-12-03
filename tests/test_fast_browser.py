@@ -1182,7 +1182,7 @@ with sync_playwright() as p:
               const p=window.MOVEMENTS_COMPLETE_20261103;
               const D=p.dict,rows=p.rows;
               const local=(i)=>String(D.local[i]?.[1]||'');
-              const visible=rows.filter(r=>!['ALMOXARIFADO GERAL G GERIBA','ALMOXARIFADO GERAL G S CRUZ'].includes(
+              const visible=rows.filter(r=>!['ALMOXARIFADO GERAL G GERIBA','ALMOXARIFADO GERAL G S CRUZ','POSTO COMBUSTIVEL FAZENDA BOM RETIRO'].includes(
                 local(r[1]).normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').toUpperCase()));
               const cost=visible.reduce((v,r)=>v+Number(r[6]),0), count=visible.reduce((v,r)=>v+Number(r[7]),0);
               const meta=window.DB_BAIXAS_ERP_CONFERIDO.getMeta();
@@ -1197,7 +1197,14 @@ with sync_playwright() as p:
             page.wait_for_function("document.querySelector('#view-baixas.active') !== null")
             page.locator('#dbx-period').select_option('2025-2026')
             year_cost=page.evaluate('window.DB_BAIXAS_ERP_CONFERIDO.getMeta().filteredCents')
-            assert year_cost==round(sum(BAIXAS_AUDIT['annual'][k]['value'] for k in ('2025','2026'))*100), year_cost
+            year_expected=page.evaluate("""() => {
+              const p=window.MOVEMENTS_COMPLETE_20261103,D=p.dict;
+              const excluded=['ALMOXARIFADO GERAL G GERIBA','ALMOXARIFADO GERAL G S CRUZ','POSTO COMBUSTIVEL FAZENDA BOM RETIRO'];
+              const norm=v=>String(v).normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').toUpperCase();
+              return p.rows.filter(r=>['2025','2026'].includes(String(D.month[r[0]]).slice(0,4)) &&
+                !excluded.includes(norm(D.local[r[1]]?.[1]||''))).reduce((sum,r)=>sum+Number(r[6]),0);
+            }""")
+            assert year_cost==year_expected, (year_cost,year_expected)
             page.locator('#dbx-period').select_option('all')
             assert page.locator('#db-baixas-erp-conferido').is_visible()
             assert page.locator('.dbx-multi[data-dbx-multi="local"]').is_visible()
