@@ -18,6 +18,7 @@ import { applyBaixas20261127 } from './apply-baixas-20261127.mjs';
 import { applyBaixas20261127Evening } from './apply-baixas-20261127-evening.mjs';
 import { applyStock20261127Evening } from './apply-stock-20261127-evening.mjs';
 import { applyRemessa20261201 } from './apply-remessa-20261201.mjs';
+import { applyBaixas20261203 } from './apply-baixas-20261203.mjs';
 import { applyCdiTransfers20261126 } from './apply-cdi-transfers-20261126.mjs';
 import { applyCdiAllocation20261126 } from './apply-cdi-allocation-20261126.mjs';
 
@@ -144,6 +145,7 @@ report.estoqueAtualizado20261127Tarde=applyStock20261127Evening(root,out);
 report.transferencias20261126=applyCdiTransfers20261126(root,out);
 report.atribuicaoCdi20261126=applyCdiAllocation20261126(root,out);
 report.atualizacao20261201=applyRemessa20261201(root,out);
+report.baixasAtualizadas20261203=applyBaixas20261203(root,out);
 const buyPack=JSON.parse(gunzipSync(Buffer.from(read('data/purchases-changes-20261110.b64').trim(),'base64')).toString('utf8'));
 assert.equal(buyPack.meta.sourceSHA256,'9ed21525bbab94802abd56ddf8260c9706f5b15f4a7295d20577b66b8db75405');
 assert.equal(buyPack.added.length,49);assert.equal(buyPack.reprice.length,2);assert.equal(buyPack.economy.length,28);
