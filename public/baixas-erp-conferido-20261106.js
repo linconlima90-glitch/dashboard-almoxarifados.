@@ -7,7 +7,8 @@
   const periodSet={all:['2024','2025','2026'],'2024':['2024'],'2025':['2025'],'2026':['2026'],'2025-2026':['2025','2026']};
   const state={period:'all',mode:'local',local:'',group:'',locals:[],groups:[],item:'',sort:'value',openMulti:''};
   const norm=v=>String(v??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase().replace(/\s+/g,' ').trim();
-  const outsideScope=v=>['ALMOXARIFADO GERAL G GERIBA','ALMOXARIFADO GERAL G S CRUZ'].includes(norm(v));
+  // Excluir apenas desta consulta o posto de combustivel do Bom Retiro; manter a base ERP intacta.
+  const outsideScope=v=>['ALMOXARIFADO GERAL G GERIBA','ALMOXARIFADO GERAL G S CRUZ','POSTO COMBUSTIVEL FAZENDA BOM RETIRO'].includes(norm(v));
   const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const money=new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL'});
   const integer=new Intl.NumberFormat('pt-BR',{maximumFractionDigits:0});
