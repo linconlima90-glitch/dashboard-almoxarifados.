@@ -5,7 +5,7 @@
   if(window.DB_BAIXAS_ERP_CONFERIDO)return;
   const rootId='db-baixas-erp-conferido';
   const periodSet={all:['2024','2025','2026'],'2024':['2024'],'2025':['2025'],'2026':['2026'],'2025-2026':['2025','2026']};
-  const state={period:'all',mode:'local',local:'',group:'',item:'',sort:'value'};
+  const state={period:'all',mode:'local',local:'',group:'',locals:[],groups:[],item:'',sort:'value'};
   const norm=v=>String(v??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase().replace(/\s+/g,' ').trim();
   const outsideScope=v=>['ALMOXARIFADO GERAL G GERIBA','ALMOXARIFADO GERAL G S CRUZ'].includes(norm(v));
   const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -55,21 +55,15 @@
   // Niveis independentes da fonte ERP: ano > almoxarifado > grupo > produto.
   // Cada etapa limita as opcoes da proxima, sem modificar Custo_Total nem o estoque.
   function cascade(){
-    const base=selected();
-    const locals=summarize(base,r=>r.local);
-    if(state.local&&!locals.some(x=>x.key===state.local)){
-      state.local='';state.group='';state.item='';
-    }
-    const localRows=state.local?base.filter(x=>x.local===state.local):base;
+    const base=selected(),locals=summarize(base,r=>r.local);
+    state.locals=state.locals.filter(v=>locals.some(x=>x.key===v));
+    const localRows=state.locals.length?base.filter(x=>state.locals.includes(x.local)):base;
     const groups=summarize(localRows,r=>r.grupo);
-    if(state.group&&!groups.some(x=>x.key===state.group)){
-      state.group='';state.item='';
-    }
-    const groupRows=state.group?localRows.filter(x=>x.grupo===state.group):localRows;
+    state.groups=state.groups.filter(v=>groups.some(x=>x.key===v));
+    const groupRows=state.groups.length?localRows.filter(x=>state.groups.includes(x.grupo)):localRows;
     const items=itemRows(groupRows);
     if(state.item&&!items.some(x=>x.key===state.item))state.item='';
-    const data=state.item?groupRows.filter(x=>[x.codigo,x.un].join('|')===state.item):groupRows;
-    return {locals,groups,items,data};
+    return {locals,groups,items,data:state.item?groupRows.filter(x=>[x.codigo,x.un].join('|')===state.item):groupRows};
   }
   function summarize(list,keyFn){
     const output=new Map();
@@ -123,16 +117,16 @@
     const activeItem=c.items.find(x=>x.key===state.item);
     const trail=[
       state.period==='all'?'2024 a 2026':state.period==='2025-2026'?'2025 e 2026':state.period,
-      state.local||'Todos os almoxarifados',state.group||'Todos os grupos',
+      (state.locals.length?state.locals.join(', '):'Todos os almoxarifados'),(state.groups.length?state.groups.join(', '):'Todos os grupos'),
       activeItem?activeItem.codigo+' · '+activeItem.produto:'Todos os produtos'
     ];
     return '<div class="dbx-cascade" aria-label="Filtros em cascata das baixas">'+
       '<div class="dbx-cascade-head"><b>Filtro em cascata</b><span>Período → Almoxarifado → Grupo → Produto</span></div>'+
       '<div class="dbx-cascade-grid">'+
-      '<label>1. Almoxarifado<select id="dbx-local">'+cascadeOptions(c.locals,'Todos os almoxarifados')+'</select></label>'+
-      '<label>2. Grupo<select id="dbx-group" '+(state.mode==='local'&&!state.local?'disabled title="Escolha um almoxarifado primeiro"':'')+'>'+cascadeOptions(c.groups,'Todos os grupos')+'</select></label>'+
-      '<label>3. Produto<select id="dbx-item" '+(!state.group?'disabled title="Escolha um grupo primeiro"':'')+'>'+cascadeOptions(products,'Todos os produtos')+'</select></label>'+
-      '<button type="button" class="dbx-clear" data-dbx-action="reset" '+(!state.local&&!state.group&&!state.item?'disabled':'')+'>Limpar seleção</button>'+
+      '<label>1. Almoxarifado <small>(Ctrl para vários)</small><select id="dbx-local" multiple size="5">'+c.locals.map(x=>'<option value="'+esc(x.key)+'" '+(state.locals.includes(x.key)?'selected':'')+'>'+esc(x.key)+'</option>').join('')+'</select></label>'+
+      '<label>2. Grupo <small>(Ctrl para vários)</small><select id="dbx-group" multiple size="5">'+c.groups.map(x=>'<option value="'+esc(x.key)+'" '+(state.groups.includes(x.key)?'selected':'')+'>'+esc(x.key)+'</option>').join('')+'</select></label>'+
+      '<label>3. Produto<select id="dbx-item" '+''+'>'+cascadeOptions(products,'Todos os produtos')+'</select></label>'+
+      '<button type="button" class="dbx-clear" data-dbx-action="reset" '+(!state.locals.length&&!state.groups.length&&!state.item?'disabled':'')+'>Limpar seleção</button>'+
       '</div><p class="dbx-cascade-path">Exibindo: '+esc(trail.join(' → '))+'</p></div>';
   }
   function bars(groups,type){
@@ -197,15 +191,18 @@
     });
     panel.querySelector('#dbx-period').value=state.period;
     panel.querySelector('#dbx-period').addEventListener('change',ev=>{
-      state.period=ev.target.value;state.local='';state.group='';state.item='';render();
+      state.period=ev.target.value;state.local='';state.group='';state.locals=[];state.groups=[];state.item='';render();
     });
     for(const level of ['local','group','item']){
       const control=panel.querySelector('#dbx-'+level);
-      control.value=state[level];
+      if(level==='item')control.value=state.item;
       control.addEventListener('change',ev=>{
-        state[level]=ev.target.value;
-        if(level==='local'){state.group='';state.item='';}
-        else if(level==='group')state.item='';
+        if(level==='item')state.item=ev.target.value;
+        else {
+          state[level==='local'?'locals':'groups']=[...control.selectedOptions].map(o=>o.value);
+          state.local='';state.group='';state.item='';
+          if(level==='local')state.groups=[];
+        }
         render();
       });
     }
@@ -316,13 +313,13 @@
       if(action==='mode-local'||action==='mode-all'){
         state.mode=action==='mode-all'?'all':'local';state.local='';state.group='';state.item='';
       }else if(action==='local'){
-        state.local=state.local===key?'':key;state.group='';state.item='';
+        state.local=state.local===key?'':key;state.locals=state.local?[state.local]:[];state.groups=[];state.group='';state.item='';
       }else if(action==='group'||action==='local-group'){
-        state.group=state.group===key?'':key;state.item='';
+        state.group=state.group===key?'':key;state.groups=state.group?[state.group]:[];state.item='';
       }else if(action==='item'){
         state.item=state.item===key?'':key;
       }else if(action==='reset'||action==='close'){
-        state.local='';state.group='';state.item='';
+        state.local='';state.group='';state.locals=[];state.groups=[];state.item='';
       }
       render();
     });
@@ -335,7 +332,7 @@
       const input=document.getElementById(id);if(input){input.addEventListener('change',render);if(id==='fBusca')input.addEventListener('input',render)}
     });
     window.DB_BAIXAS_ERP_CONFERIDO={getMeta:()=>({dateBasis:'Dt.Neg.',records:source.meta.records,cents:Math.round(source.meta.value*100),period:state.period,
-       filteredRecords:totals(filtered).records,filteredCents:totals(filtered).cents,localCount:totals(filtered).locals.size}),refresh:render,setPeriod:p=>{if(periodSet[p]){state.period=p;state.local='';state.group='';state.item='';render()}}};
+       filteredRecords:totals(filtered).records,filteredCents:totals(filtered).cents,localCount:totals(filtered).locals.size}),refresh:render,setPeriod:p=>{if(periodSet[p]){state.period=p;state.local='';state.group='';state.locals=[];state.groups=[];state.item='';render()}}};
     render();return true;
   }
   if(!install()){
