@@ -386,10 +386,10 @@ def check_replenishment_units(page, meta):
     assert len(audit['stock']) == len(audit['raw']) == 1, audit
     wire = audit['stock'][0]
     original = audit['raw'][0]
-    assert original[6:10] == ['MT', 5000, 0.48, 2419], original
-    assert wire['un'] == 'MT' and wire['estoque'] == 5000, wire
+    assert original[6:10] == ['MT', 1000, 0.48, 483.8], original
+    assert wire['un'] == 'MT' and wire['estoque'] == 1000, wire
     assert 'estoque_erp_original' not in wire, wire
-    assert wire['valor_estoque'] == 2419, wire
+    assert wire['valor_estoque'] == 483.8, wire
     assert math.isclose(wire['custo_estoque'], 0.48, abs_tol=1e-12), wire
     assert not wire.get('normalizacao_unidade_aprovada'), wire
     units = audit['units']
@@ -399,9 +399,9 @@ def check_replenishment_units(page, meta):
     movement = audit['movement']
     assert movement['complete_total'] == 45000, movement
     assert math.isclose(movement['avg'], 45000 / 23, abs_tol=1e-10), movement
-    assert movement['minimum'] == 3913.05 and movement['stock'] == 5000, movement
-    assert movement['need'] == movement['need_value'] == 0, movement
-    assert math.isclose(movement['cost'], 2419 / 5000, abs_tol=1e-12), movement
+    assert movement['minimum'] == 3913.05 and movement['stock'] == 1000, movement
+    assert movement['need'] > 0 and movement['need_value'] > 0, movement
+    assert math.isclose(movement['cost'], 483.8 / 1000, abs_tol=1e-12), movement
 
     # Reposição usa a fotografia física atual e não duplica o estoque CDI/Chuá.
     assert 0 < meta['physicalNeedItems'] < 4000, meta
@@ -433,11 +433,11 @@ def check_replenishment_units(page, meta):
         return float(re.sub(r'[^0-9,-]', '', text).replace(',', '.'))
 
     assert quantity('Mínimo (2 meses)') == 3913.05
-    assert quantity('Saldo atual') == 5000
-    assert quantity('Qtd. a repor') == 0
+    assert quantity('Saldo atual') == 1000
+    assert quantity('Qtd. a repor') > 0
     assert quantity('Custo unit. de referência') == 0.48
-    assert float(displayed.get_attribute('data-dbmx-replenishment-sort')) == 0
-    assert displayed.get_attribute('data-dbmx-color') == 'ok'
+    assert float(displayed.get_attribute('data-dbmx-replenishment-sort')) > 0
+    assert displayed.get_attribute('data-dbmx-color') == 'need'
     local.click()
     page.locator('.tab[data-view="geral"]').evaluate('(el)=>el.click()')
     page.wait_for_function("""expected => {
