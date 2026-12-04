@@ -1221,17 +1221,16 @@ with sync_playwright() as p:
             page.locator('.dbx-multi[data-dbx-multi="group"] summary').click()
             group_options=page.locator('[data-dbx-multi-option="group"]')
             assert group_options.count()>0, 'Sem grupos do almoxarifado selecionado'
+            first_group=group_options.first.get_attribute('value')
             group_options.first.check()
             assert page.evaluate("window.DB_BAIXAS_ERP_CONFERIDO.getMeta().filteredRecords")>0
             assert page.locator('#dbx-item').get_attribute('type')=='search'
-            first_product=page.evaluate("""() => {
-              const p=window.MOVEMENTS_COMPLETE_20261103, d=p.dict;
-              const group=document.querySelector('.dbx-multi[data-dbx-multi="group"] summary')?.textContent;
-              const local=document.querySelector('.dbx-multi[data-dbx-multi="local"] summary')?.textContent;
-              const found=p.rows.find(r=>d.local[r[1]]?.[1]===local &&
-                d.group[d.product[r[3]]?.[2]]===group);
+            first_product=page.evaluate("""([selected_local,selected_group]) => {
+              const p=window.MOVEMENTS_COMPLETE_20261103,d=p.dict;
+              const found=p.rows.find(r=>d.local[r[1]]?.[1]===selected_local &&
+                d.group[d.product[r[3]]?.[2]]===selected_group);
               return found?String(d.product[found[3]][0]):null;
-            }""")
+            }""",[first_local,first_group])
             assert first_product, 'Sem produtos na cascata'
             page.locator('#dbx-item').fill(first_product)
             assert page.locator('#dbx-item-options [data-dbx-action="pick-product"]').count()>0
