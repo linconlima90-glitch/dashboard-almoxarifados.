@@ -5,7 +5,7 @@ import vm from 'node:vm';
 
 const source=fs.readFileSync(new URL('../public/baixas-erp-conferido-20261106.js',import.meta.url),'utf8');
 function fixture(){
-  const from=source.indexOf('  function summarize('),to=source.indexOf('  function cascadeOptions(',from);
+  const from=source.indexOf('  function summarize('),to=source.indexOf('  const productLabel=',from);
   assert(from>0&&to>from,'funcoes de resumo e tabela presentes');
   const c={
     state:{sort:'value',item:''},
