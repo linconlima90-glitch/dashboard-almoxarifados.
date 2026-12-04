@@ -1237,6 +1237,15 @@ with sync_playwright() as p:
             filtered_on_type=page.evaluate("window.DB_BAIXAS_ERP_CONFERIDO.getMeta().filteredRecords")
             assert 0<filtered_on_type<=before_search, (before_search,filtered_on_type)
             assert page.locator('#dbx-item').input_value()==first_product
+            assert page.locator('.dbx-product-drill').is_visible()
+            assert page.locator('.dbx-product-drill .dbx-month-table tbody tr').count()>0, 'Produto filtrado sem baixas mensais visiveis'
+            assert page.locator('.dbx-product-drill [data-dbx-action="monthly"]').count()==1
+            months_audit=page.evaluate("""() => {
+              const rows=[...document.querySelectorAll('.dbx-month-table tbody tr')];
+              const k=window.DB_BAIXAS_ERP_CONFERIDO.getMeta();
+              return {rows:rows.length,visibleText:document.querySelector('.dbx-product-drill')?.innerText||'',records:k.filteredRecords};
+            }""")
+            assert months_audit['rows']>0 and 'Histórico de baixas por mês' in months_audit['visibleText'],months_audit
             assert page.locator('#dbx-item-options [data-dbx-action="pick-product"]').count()>0
             # Digitar codigo inexistente deve zerar indicadores e exportacao; limpar restaura dados.
             page.locator('#dbx-item').fill('PRODUTO-NAO-EXISTE-987654')
