@@ -33,7 +33,7 @@ export function applyBaixas20261204(root,out){
   const li=idx(D.local.map(x=>String(x[0])),String(localCode));
   if(!D.local[li])D.local.push([String(localCode),String(localName)]);
   assert.equal(String(D.local[li][1]),String(localName));
-  const fi=idx(D.company,company),gi=idx(D.group,group),ui=idx(D.unit,unit),mi=idx(D.month,date.slice(0,7));
+  const fi=idx(D.company,r[12]),gi=idx(D.group,group),ui=idx(D.unit,unit),mi=idx(D.month,date.slice(0,7));
   let pi=products.get(String(code));
   if(pi===undefined){pi=D.product.length;D.product.push([String(code),String(product),gi]);products.set(String(code),pi);}
   const mk=[mi,li,fi,pi,ui].join('|'),row=monthly.get(mk)||[mi,li,fi,pi,ui,0,0,0,0];
