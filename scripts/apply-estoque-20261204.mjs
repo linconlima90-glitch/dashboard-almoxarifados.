@@ -50,7 +50,7 @@ export function applyEstoque20261204(root,out){
  const snapshot={schemaVersion:2,meta:{...meta,basis:'ERP fotografia fisica integral substitutiva',distinctFiscalKeys:seen.size},rows,controlVariants};
  write(name,JSON.stringify(snapshot));
  const check=vm.createContext({window:{}});
- for(let i=1;i<=12;i++)vm.runInContext(read('stock-current-20261103-1558-'+String(i+1).padStart(2,'0')+'.js'),check,{timeout:4000});
+ for(let i=1;i<=12;i++)vm.runInContext(read('stock-current-20261103-1558-'+String(i).padStart(2,'0')+'.js'),check,{timeout:4000});
  const decoded=gunzipSync(Buffer.from(check.window.CURRENT_STOCK_GZ,'base64')).toString('utf8');
  const verified=JSON.parse(decoded.slice(marker.length).trim().replace(/;$/,''));
  assert.equal(verified.rows.length,4675);
