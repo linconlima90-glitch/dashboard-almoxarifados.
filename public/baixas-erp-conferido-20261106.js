@@ -179,6 +179,46 @@
         '<strong class="dbx-money">'+brlCents(x.cents)+'</strong></button>';
     }).join('');
   }
+  function productWithdrawalsDetail(list){
+    const products=itemRows(list).sort((a,b)=>b.cents-a.cents||a.produto.localeCompare(b.produto,'pt-BR'));
+    if(!products.length)return '<div class="dbx-product-drill"><h3>Baixas do produto</h3>'+
+      '<p class="dbx-muted">Nenhuma baixa encontrada para a pesquisa e os filtros selecionados.</p></div>';
+    if(products.length>1)return '<div class="dbx-product-drill"><h3>Produtos encontrados nas baixas</h3>'+
+      '<p>'+number(products.length)+' produtos correspondentes. Clique no item para consultar somente suas baixas.</p>'+
+      tableItems(list,true)+'</div>';
+    const product=products[0],months=new Map();
+    for(const row of list){
+      const key=row.month+'|'+row.local;
+      const found=months.get(key)||{month:row.month,local:row.local,quantidade:0,records:0,cents:0};
+      found.quantidade+=row.quantidade;found.records+=row.records;found.cents+=row.cents;
+      months.set(key,found);
+    }
+    const history=[...months.values()].sort((a,b)=>b.month.localeCompare(a.month)||b.cents-a.cents||
+      a.local.localeCompare(b.local,'pt-BR'));
+    const label=month=>month.slice(5,7)+'/'+month.slice(0,4);
+    const monthlyRows=history.map(row=>'<tr><td>'+esc(label(row.month))+'</td><td>'+
+      esc(row.local)+'</td><td class="dbx-num">'+qty(row.quantidade)+' '+esc(product.un)+'</td>'+
+      '<td class="dbx-num">'+number(row.records)+'</td><td class="dbx-num dbx-value">'+
+      brlCents(row.cents)+'</td></tr>').join('');
+    return '<div class="dbx-product-drill" aria-label="Baixas detalhadas do produto">'+
+      '<div class="dbx-drill-head"><div><h3>Baixas do produto · '+esc(product.codigo)+'</h3>'+
+      '<p><strong>'+esc(product.produto)+'</strong> · Unidade: '+esc(product.un)+'</p></div>'+
+      '<button type="button" class="dbx-monthly-open" data-dbx-action="monthly" data-dbx-key="'+esc(product.key)+'">'+
+      'Ver consumo mensal, centros e placas</button></div>'+
+      '<div class="dbx-drill-totals">'+
+      '<span><b>'+qty(product.quantidade)+' '+esc(product.un)+'</b>Quantidade baixada</span>'+
+      '<span><b>'+number(product.records)+'</b>Lançamentos ERP</span>'+
+      '<span><b>'+number(history.length)+'</b>Posições mensais</span>'+
+      '<span><b>'+brlCents(product.cents)+'</b>Valor das baixas</span></div>'+
+      '<h4>Histórico de baixas por mês</h4>'+
+      '<div class="dbx-scroll dbx-monthly-scroll"><table class="dbx-table dbx-month-table">'+
+      '<thead><tr><th>Mês</th><th>Almoxarifado</th><th class="dbx-num">Qtd. baixada</th>'+
+      '<th class="dbx-num">Lançamentos</th><th class="dbx-num">Custo_Total ERP</th></tr></thead><tbody>'+
+      monthlyRows+'</tbody></table></div>'+
+      '<p class="dbx-drill-note">Valores conferidos pela data de negociação (Dt.Neg.). '+
+      'Centros de resultado e placas são consultados no histórico complementar, quando disponíveis; '+
+      'a cobertura desse detalhamento pode ser anterior à última remessa.</p></div>';
+  }
   function localDetails(){
     const local=localGroups.find(x=>x.key===state.local);
     if(!local)return '';
@@ -212,11 +252,14 @@
       '<div><small>Grupos movimentados</small><strong>'+number(stat.groups.size)+'</strong></div>'+ 
       '<div><small>Lançamentos ERP</small><strong>'+number(stat.records)+'</strong></div>'+ 
       '<div class="dbx-total"><small>Valor efetivo das baixas</small><strong>'+brlCents(stat.cents)+'</strong></div></div>'+ 
-      '<div class="dbx-card"><div class="dbx-toolbar"><div><h3>'+(state.mode==='all'?'Baixas consolidadas por grupo':'Baixas por almoxarifado')+'</h3><p>Clique para abrir grupos e itens · valores ordenados do maior para o menor</p></div>'+ 
-      '<div class="dbx-toggle"><button type="button" data-dbx-action="mode-local" class="'+(state.mode==='local'?'dbx-picked':'')+'">Por almoxarifado</button>'+ 
-      '<button type="button" data-dbx-action="mode-all" class="'+(state.mode==='all'?'dbx-picked':'')+'">Todas as baixas juntas</button></div></div>'+ 
-      '<div class="dbx-bars">'+(state.mode==='all'?bars(allGroups,'group'):bars(localGroups,'local'))+'</div>'+ 
-      (state.mode==='all'?consolidatedDetails():localDetails())+'</div>'+ 
+      '<div class="dbx-card">'+((state.item||state.itemSearch.trim())?
+        productWithdrawalsDetail(filtered):
+        '<div class="dbx-toolbar"><div><h3>'+(state.mode==='all'?'Baixas consolidadas por grupo':'Baixas por almoxarifado')+'</h3>'+
+        '<p>Clique para abrir grupos e itens · valores ordenados do maior para o menor</p></div>'+
+        '<div class="dbx-toggle"><button type="button" data-dbx-action="mode-local" class="'+(state.mode==='local'?'dbx-picked':'')+'">Por almoxarifado</button>'+
+        '<button type="button" data-dbx-action="mode-all" class="'+(state.mode==='all'?'dbx-picked':'')+'">Todas as baixas juntas</button></div></div>'+
+        '<div class="dbx-bars">'+(state.mode==='all'?bars(allGroups,'group'):bars(localGroups,'local'))+'</div>'+
+        (state.mode==='all'?consolidatedDetails():localDetails()))+'</div>'+ 
       '<p class="dbx-audit">Fonte: '+esc(source.meta.sourceFile)+' · histórico até 06/11/2026. '+
       '2024 é consultivo e <b>não entra no cálculo do estoque mínimo</b>. Estoque mínimo: 2025 e janeiro–outubro/2026, cobertura de 2 meses. '+
       'Dados financeiros reconciliados pelo Custo_Total do ERP. Os saldos físicos não são alterados nesta tela.</p>';
@@ -383,6 +426,21 @@
         #${rootId} .dbx-product-options button>span{flex:1;min-width:0;overflow-wrap:anywhere}
         #${rootId} .dbx-product-options button>small{color:#718676;white-space:nowrap}
         #${rootId} .dbx-product-empty{padding:10px}
+`;
+     style.textContent+=`
+       #${rootId} .dbx-product-drill h3{margin:0 0 5px;color:#135c34;font-size:15px}
+       #${rootId} .dbx-product-drill h4{font-size:12px;color:#125832;margin:13px 0 8px}
+       #${rootId} .dbx-drill-head{display:flex;gap:12px;justify-content:space-between;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+       #${rootId} .dbx-drill-head p{font-size:12px;line-height:1.6}
+       #${rootId} .dbx-monthly-open{border:1px solid #bad8c3;border-radius:8px;padding:10px 12px;background:#e8f5ec;color:#115830;font-weight:800;font-size:12px}
+       #${rootId} .dbx-monthly-open:hover{background:#d8eedd}
+       #${rootId} .dbx-drill-totals{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+       #${rootId} .dbx-drill-totals>span{display:flex;flex-direction:column;gap:3px;padding:10px;background:#f3f9f5;border:1px solid #d5e7da;border-radius:8px;color:#6a806f;font-size:10px;font-weight:700}
+       #${rootId} .dbx-drill-totals b{font-size:15px;color:#105631;overflow-wrap:anywhere}
+       #${rootId} .dbx-monthly-scroll{max-height:410px;overflow:auto}
+       #${rootId} .dbx-month-table{min-width:650px}
+       #${rootId} .dbx-drill-note{margin-top:10px;font-size:10px;color:#677c6a}
+       @media(max-width:700px){#${rootId} .dbx-drill-totals{grid-template-columns:repeat(2,minmax(0,1fr))}}
 `;
      document.head.appendChild(style);
     const summary=document.getElementById('baixas-snapshot-2024-2026');
