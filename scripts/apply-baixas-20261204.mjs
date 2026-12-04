@@ -15,7 +15,7 @@ export function applyBaixas20261204(root,out){
  assert.equal(m.dateBasis,'Dt.Neg.');assert.equal(m.costField,'Custo_Total');
  assert.equal(m.records,103);assert.equal(m.cents,1701287);assert.equal(rows.length,103);
  assert.equal(new Set(rows.map(key)).size,103,'ERP source has repeated document sequences');
- assert.equal(sum(rows,9),1701287);assert(rows.every(r=>r[0]==='2026-12-03'&&r[8]>0&&r[9]>=0&&r[16]==='IGUAL'));
+ assert.equal(rows.reduce((c,r)=>c+Math.round(Number(r[9])*100),0),1701287);assert(rows.every(r=>r[0]==='2026-12-03'&&r[8]>0&&r[9]>=0&&r[16]==='IGUAL'));
  const read=n=>fs.readFileSync(path.join(out,n),'utf8'),write=(n,v)=>fs.writeFileSync(path.join(out,n),v);
  const ctx=vm.createContext({window:{}});for(const name of names)vm.runInContext(read(name),ctx,{timeout:5000});
  const P=ctx.window.MOVEMENTS_COMPLETE_20261103,D=P.dict;
@@ -29,7 +29,8 @@ export function applyBaixas20261204(root,out){
  const monthly=new Map(P.rows.map(r=>[r.slice(0,5).join('|'),r]));
  const daily=new Map();
  for(const r of added){
-  const [date,company,localCode,localName,code,product,group,unit,quantity,cents]=r;
+  const [date,company,localCode,localName,code,product,group,unit,quantity,cost]=r;
+  const cents=Math.round(Number(cost)*100);
   const li=idx(D.local.map(x=>String(x[0])),String(localCode));
   if(!D.local[li])D.local.push([String(localCode),String(localName)]);
   assert.equal(String(D.local[li][1]),String(localName));
@@ -37,12 +38,12 @@ export function applyBaixas20261204(root,out){
   let pi=products.get(String(code));
   if(pi===undefined){pi=D.product.length;D.product.push([String(code),String(product),gi]);products.set(String(code),pi);}
   const mk=[mi,li,fi,pi,ui].join('|'),row=monthly.get(mk)||[mi,li,fi,pi,ui,0,0,0,0];
-  row[5]+=Number(quantity)/1000;row[6]+=cents;row[7]++;monthly.set(mk,row);
+  row[5]+=Number(quantity);row[6]+=cents;row[7]++;monthly.set(mk,row);
   const dk=[date,li,fi,pi,ui].join('|'),day=daily.get(dk)||[date,li,fi,pi,ui,0,0,0,0];
-  day[5]+=Number(quantity)/1000;day[6]+=cents;day[7]++;daily.set(dk,day);
+  day[5]+=Number(quantity);day[6]+=cents;day[7]++;daily.set(dk,day);
  }
  const all=[...monthly.values()].sort((a,b)=>a[0]-b[0]||a[1]-b[1]||a[3]-b[3]||a[2]-b[2]);
- const count=sum(all,7),cents=sum(all,6),delta=sum(added,9);
+ const count=sum(all,7),cents=sum(all,6),delta=added.reduce((c,r)=>c+Math.round(Number(r[9])*100),0);
  assert.equal(count,23600+added.length);
  assert.equal(cents,267244698+delta);
  const months={},years={};
