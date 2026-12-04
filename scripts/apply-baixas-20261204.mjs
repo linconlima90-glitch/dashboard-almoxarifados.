@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import {gunzipSync,gzipSync} from 'node:zlib';
 
 const names=['movement-full-base-20261103.js','movement-full-01-20261103.js','movement-full-02-20261103.js','movement-full-03-20261103.js','movement-full-04-20261103.js'];
-const key=r=>[r[10],r[11],r[1],r[4]].map(String).join('|');
+const key=r=>[r[10],r[11],r[1],r[2]].map(String).join('|');
 const sum=(xs,i)=>xs.reduce((s,r)=>s+Number(r[i]),0);
 const idx=(arr,val)=>{let n=arr.findIndex(x=>String(x)===String(val));if(n<0){n=arr.length;arr.push(val)}return n;};
 
