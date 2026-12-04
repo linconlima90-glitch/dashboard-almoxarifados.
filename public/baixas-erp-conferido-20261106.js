@@ -7,6 +7,9 @@
   const periodSet={all:['2024','2025','2026'],'2024':['2024'],'2025':['2025'],'2026':['2026'],'2025-2026':['2025','2026']};
   const state={period:'all',mode:'local',local:'',group:'',locals:[],groups:[],item:'',itemSearch:'',sort:'value',openMulti:''};
   const norm=v=>String(v??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase().replace(/\s+/g,' ').trim();
+  // O texto digitado filtra diretamente o historico, sem exigir clique na sugestao.
+  const productMatches=(row,q)=>!q||norm(row.codigo).includes(q)||norm(row.produto).includes(q)||
+    norm(row.codigo+' · '+row.produto+' ('+row.un+')').includes(q);
   // Excluir apenas desta consulta o posto de combustivel do Bom Retiro; manter a base ERP intacta.
   const outsideScope=v=>['ALMOXARIFADO GERAL G GERIBA','ALMOXARIFADO GERAL G S CRUZ','POSTO COMBUSTIVEL FAZENDA BOM RETIRO'].includes(norm(v));
   const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -64,7 +67,10 @@
     const groupRows=state.groups.length?localRows.filter(x=>state.groups.includes(x.grupo)):localRows;
     const items=itemRows(groupRows);
     if(state.item&&!items.some(x=>x.key===state.item)){state.item='';state.itemSearch='';}
-    return {locals,groups,items,data:state.item?groupRows.filter(x=>[x.codigo,x.un].join('|')===state.item):groupRows};
+    const q=norm(state.itemSearch);
+    const result=state.item?groupRows.filter(x=>[x.codigo,x.un].join('|')===state.item):
+      q?groupRows.filter(x=>productMatches(x,q)):groupRows;
+    return {locals,groups,items,data:result};
   }
   function summarize(list,keyFn){
     const output=new Map();
@@ -116,7 +122,7 @@
     const matches=[];
     for(const item of items){
       const code=norm(item.codigo),name=norm(item.produto),unit=norm(item.un);
-      if(!code.includes(q)&&!name.includes(q)&&!unit.includes(q))continue;
+      if(!productMatches(item,q))continue;
       const score=code===q?0:code.startsWith(q)?1:name.startsWith(q)?2:code.includes(q)?3:4;
       matches.push({item,score});
     }
@@ -149,7 +155,7 @@
     const trail=[
       state.period==='all'?'2024 a 2026':state.period==='2025-2026'?'2025 e 2026':state.period,
       (state.locals.length?state.locals.join(', '):'Todos os almoxarifados'),(state.groups.length?state.groups.join(', '):'Todos os grupos'),
-      activeItem?activeItem.codigo+' · '+activeItem.produto:'Todos os produtos'
+      activeItem?activeItem.codigo+' · '+activeItem.produto:state.itemSearch?'Busca: '+state.itemSearch:'Todos os produtos'
     ];
     return '<div class="dbx-cascade" aria-label="Filtros em cascata das baixas">'+
       '<div class="dbx-cascade-head"><b>Filtro em cascata</b><span>Período → Almoxarifado → Grupo → Produto</span></div>'+
@@ -231,17 +237,21 @@
       if(state.item)productControl.select();
       else showProductSuggestions(data.items,productControl.value);
     });
-    productControl.addEventListener('input',()=>{
-      const typed=productControl.value,caret=productControl.selectionStart;
-      state.itemSearch=typed;
-      if(state.item){
-        state.item='';
-        render();
-        const refreshed=panel.querySelector('#dbx-item');
-        refreshed.focus();
-        if(caret!==null)refreshed.setSelectionRange(caret,caret);
-      }else showProductSuggestions(data.items,typed);
+    function applyProductSearch(){
+      const text=productControl.value,start=productControl.selectionStart,end=productControl.selectionEnd;
+      state.itemSearch=text;state.item='';
+      render();
+      // O painel e reconstruido para atualizar KPIs, grafico e Excel: preservar o foco e o cursor.
+      const refreshed=panel.querySelector('#dbx-item');
+      if(refreshed){
+        refreshed.focus({preventScroll:true});
+        if(start!==null&&end!==null)refreshed.setSelectionRange(start,end);
+      }
+    }
+    productControl.addEventListener('input',event=>{
+      if(!event.isComposing)applyProductSearch();
     });
+    productControl.addEventListener('compositionend',applyProductSearch);
     productControl.addEventListener('keydown',event=>{
       const list=panel.querySelector('#dbx-item-options');
       if(event.key==='Escape'&&list&&!list.hidden){
