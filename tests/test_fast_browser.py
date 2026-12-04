@@ -1232,10 +1232,20 @@ with sync_playwright() as p:
               return found?String(d.product[found[3]][0]):null;
             }""",[first_local,first_group])
             assert first_product, 'Sem produtos na cascata'
+            before_search=page.evaluate("window.DB_BAIXAS_ERP_CONFERIDO.getMeta().filteredRecords")
             page.locator('#dbx-item').fill(first_product)
+            filtered_on_type=page.evaluate("window.DB_BAIXAS_ERP_CONFERIDO.getMeta().filteredRecords")
+            assert 0<filtered_on_type<=before_search, (before_search,filtered_on_type)
+            assert page.locator('#dbx-item').input_value()==first_product
             assert page.locator('#dbx-item-options [data-dbx-action="pick-product"]').count()>0
+            # Digitar codigo inexistente deve zerar indicadores e exportacao; limpar restaura dados.
+            page.locator('#dbx-item').fill('PRODUTO-NAO-EXISTE-987654')
+            assert page.evaluate("window.DB_BAIXAS_ERP_CONFERIDO.getMeta().filteredRecords")==0
+            page.locator('#dbx-item').fill('')
+            assert page.evaluate("window.DB_BAIXAS_ERP_CONFERIDO.getMeta().filteredRecords")==before_search
+            page.locator('#dbx-item').fill(first_product)
             page.locator('#dbx-item').press('Enter')
-            assert page.evaluate("window.DB_BAIXAS_ERP_CONFERIDO.getMeta().filteredRecords")>0
+            assert page.evaluate("window.DB_BAIXAS_ERP_CONFERIDO.getMeta().filteredRecords")==filtered_on_type
             page.locator('[data-dbx-action="reset"]').click()
             assert page.locator('.dbx-multi[data-dbx-multi="local"] summary').inner_text()=='Todos os almoxarifados'
             assert page.locator('.dbx-multi[data-dbx-multi="group"] summary').inner_text()=='Todos os grupos'
