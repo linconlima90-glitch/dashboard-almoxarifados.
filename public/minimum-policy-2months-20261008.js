@@ -103,7 +103,9 @@
   }
 
   function patchExecutive(){
-    const mins=rows();
+    // CDI e uma visao virtual da mesma posicao 30115: nunca somar aos
+    // totais fisicos e nao criar transferencias contra um segundo saldo.
+    const mins=rows().filter(x=>x.network_scope!==true&&norm(x.local)!=='CDI DE PECAS CHUA');
     const need=mins.reduce((a,x)=>a+num(x.need_value),0);
     const below=mins.filter(x=>x.status==='ABAIXO DO MÍNIMO').length;
     const empty=mins.filter(x=>x.status==='SEM ESTOQUE').length;
