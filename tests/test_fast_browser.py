@@ -1978,7 +1978,7 @@ with sync_playwright() as p:
                 }),
                 neverInvent:rows.every(x=>x.status!=='SEM DADOS DE BAIXA'||x.need===0),
                 minCorrect:rows.every(x=>x.avg<=0||x.minimum>=x.avg*2-1e-6),
-                needCorrect:rows.every(x=>Math.abs(x.need-minimumRoundUp(Math.max(x.minimum-x.stock,0),x.un))<1e-6),
+                needCorrect:rows.every(x=>x.history_review||x.eligible_for_automatic_planning===false ? x.need===0 && x.need_value===0 && x.excess===0 : Math.abs(x.need-minimumRoundUp(Math.max(x.minimum-x.stock,0),x.un))<1e-6),
                 meta:window.FARM_MINIMUM_META,
                 totalHistory:window.MOVEMENTS_REVISED_META.records,
                 noOldNav:!document.querySelector('.sj-nav [data-sj-tab="replenishment"]')
