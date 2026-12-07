@@ -19,6 +19,9 @@ jobs:
       - name: Compile and verify datasets
         working-directory: app
         run: node scripts/build-fast.mjs --test
+      - name: Audit newly received CDI transfer CSV
+        working-directory: app
+        run: node scripts/audit-transfers-20261207.mjs
       - name: Verify stock, cost and purchasing regressions
         working-directory: app
         run: node --test tests/*.test.mjs
