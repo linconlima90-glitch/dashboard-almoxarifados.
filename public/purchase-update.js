@@ -114,7 +114,7 @@ for(const r of C.rows){
  if(auditKeys.has(k))throw Error('Compra duplicada no ERP 07/12: '+k);
  auditKeys.add(k);
  if(!(Number(qtd)>0&&Number.isInteger(cents)&&cents>=0&&priceMicro>0&&top===89&&
-  ['LANC.RECEB.','NÃO LANC.RECEB.'].includes(status)&&/^\\d{2}\\/11\\/2026$/.test(data)))
+  ['LANC.RECEB.','NÃO LANC.RECEB.'].includes(status)&&String(data).endsWith('/11/2026')&&String(data).length===10))
   throw Error('Registro de compras ERP invalido: '+k);
  const before=byKey.get(k);
  if(before){
