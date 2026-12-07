@@ -12,7 +12,7 @@ function ctx(){
   const c={console, STOCK:[], MOVEMENTS:[],MOVEMENTS_YEARLY:[], PURCHASES:[],
     STOCK_MINIMUM_MONTHS:2, MOVEMENTS_REVISED_META:{forMinimum:{months:23}},
     CURRENT_STOCK_META:{emissao:'07/12/2026'},
-    minimumBaseRows(){return this.rows||[];},
+    minimumBaseRows(){return c.rows||[];},
     minimumRowsForYear(rows){return rows;},
     cdiNetworkAllRows(){return this.cdiRows||[];},
     minimumRoundUp:v=>Math.ceil(v),
