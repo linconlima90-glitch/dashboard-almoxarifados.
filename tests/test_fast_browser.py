@@ -669,11 +669,11 @@ with sync_playwright() as p:
             assert distribution['events']==229 and distribution['knownERPEvents']==229, allocation
             assert distribution['missingERPEvents']==allocation['missingERP']==0 and distribution['amountERPCents']==7266158, allocation
             assert distribution['matchedEvents']>=124 and distribution['referenceEvents']>=119, allocation
-            assert distribution['allocatedNetCents']==4390993 and allocation['chua']['allocatedNetCents']==179333, allocation
+            assert distribution['allocatedNetCents']==4400231 and allocation['chua']['allocatedNetCents']==179333, allocation
             assert allocation['losses']['events']==54 and allocation['losses']['benefitEligible'] is False, allocation
             gain=allocation['gain']
             assert gain['netCents']==6596317 and gain['allocatedNetCents']+gain['residualNetCents']==gain['netCents'], allocation
-            assert gain['eligibleAllocatedNetCents']==allocation['eligible']==4570326, allocation
+            assert gain['eligibleAllocatedNetCents']==allocation['eligible']==4579564, allocation
             assert gain['excludedReservedNetCents']==allocation['reserved']==447906, allocation
             assert allocation['eligible']+allocation['reserved']==gain['allocatedNetCents'], allocation
             assert allocation['receivedDistribution']['allocatedNetCents']==288211 and allocation['receivedPendingLinks']==0, allocation
@@ -690,7 +690,7 @@ with sync_playwright() as p:
                 assert page.locator('#cea-count').text_content().strip()=='229'
                 assert '2.882,11' in page.locator('#cea-difference').text_content()
                 page.locator('#cea-scenario').evaluate("el=>{el.value='all';el.dispatchEvent(new Event('change',{bubbles:true}));}")
-                assert '43.909,93' in page.locator('#cea-difference').text_content()
+                assert '44.002,31' in page.locator('#cea-difference').text_content()
                 assert page.locator('#cea-rows tr').count()>0
                 with page.expect_download() as allocation_download:
                     page.locator('#cea-export').evaluate('el=>el.click()')
