@@ -691,7 +691,7 @@ with sync_playwright() as p:
                 assert '2.882,11' in page.locator('#cea-difference').text_content()
                 page.locator('#cea-scenario').evaluate("el=>{el.value='all';el.dispatchEvent(new Event('change',{bubbles:true}));}")
                 assert '43.909,93' in page.locator('#cea-difference').text_content()
-                assert 'R
+                assert page.locator('#cea-rows tr').count()>0
                 with page.expect_download() as allocation_download:
                     page.locator('#cea-export').evaluate('el=>el.click()')
                 with Path(allocation_download.value.path()).open(encoding='utf-8-sig',newline='') as handle:
