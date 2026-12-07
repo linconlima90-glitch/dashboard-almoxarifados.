@@ -26,6 +26,7 @@ import { applyEstoque20261204 } from './apply-estoque-20261204.mjs';
 import { applyEstoque20261207 } from './apply-estoque-20261207.mjs';
 import { applyCdiTransfers20261126 } from './apply-cdi-transfers-20261126.mjs';
 import { applyCdiAllocation20261126 } from './apply-cdi-allocation-20261126.mjs';
+import { applyCdiTransfers20261207 } from './apply-cdi-transfers-20261207.mjs';
 
 const root = process.cwd(), input = path.join(root, 'public'), out = path.join(root, 'dist');
 const read = name => fs.readFileSync(path.join(root, name), 'utf8');
@@ -149,6 +150,7 @@ report.baixasAtualizadas20261127Tarde=applyBaixas20261127Evening(root,out);
 report.estoqueAtualizado20261127Tarde=applyStock20261127Evening(root,out);
 report.transferencias20261126=applyCdiTransfers20261126(root,out);
 report.atribuicaoCdi20261126=applyCdiAllocation20261126(root,out);
+report.transferencias20261207=applyCdiTransfers20261207(root,out);
 report.atualizacao20261201=applyRemessa20261201(root,out);
 report.baixasAtualizadas20261203=applyBaixas20261203(root,out);
 report.estoqueAtualizado20261203=applyEstoque20261203(root,out);
