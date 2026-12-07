@@ -88,13 +88,16 @@
         : stock <= 0 ? 'SEM ESTOQUE'
         : stock < minimum - 1e-9 ? 'ABAIXO DO MÍNIMO'
         : stock < minimum * 1.25 - 1e-9 ? 'ATENÇÃO' : 'OK';
-      rows.push({...row, stock, cost: price.cost, cost_source: price.source,
+      const physical={...row, stock, cost: price.cost, cost_source: price.source,
         stock_value: balance ? balance.value : 0,
         minimum, need, need_value: need * price.cost,
         coverage: average > 0 ? stock / average : null,
         excess: Math.max(0, stock - minimum), status,
         consumption_value: number(row.total) * price.cost,
-        network_scope: true, stock_source: 'ESTOQUE ATUAL ERP · LOCAL 30115 · CÓDIGO + UNIDADE'});
+        network_scope: true, stock_source: 'ESTOQUE ATUAL ERP · LOCAL 30115 · CÓDIGO + UNIDADE'};
+      // Demand projection is virtual; historical guards block automatic replenishment.
+      rows.push(window.DB_MINIMUM_HISTORY_REVIEW?.protect
+        ? window.DB_MINIMUM_HISTORY_REVIEW.protect(physical) : physical);
     }
     api.meta = {rows: rows.length, excludedRows: source.length - rows.length,
       stockDate: window.CURRENT_STOCK_META?.emissao || '', physicalLocation: '30115',
