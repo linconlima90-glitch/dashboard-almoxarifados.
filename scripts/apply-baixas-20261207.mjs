@@ -4,7 +4,7 @@ import vm from 'node:vm';
 import assert from 'node:assert/strict';
 import {gunzipSync,gzipSync,inflateSync} from 'node:zlib';
 
-const names=['movement-full-base-2026197.js','movement-full-01-2026197.js','movement-full-02-2026197.js','movement-full-03-2026197.js','movement-full-04-2026197.js'];
+const names=['movement-full-base-20261103.js','movement-full-01-20261103.js','movement-full-02-20261103.js','movement-full-03-20261103.js','movement-full-04-20261103.js'];
 const key=r=>[r[10],r[11],r[1],r[2]].map(String).join('|');
 const sum=(xs,i)=>xs.reduce((s,r)=>s+Number(r[i]),0);
 const idx=(arr,val)=>{let n=arr.findIndex(x=>String(x)===String(val));if(n<0){n=arr.length;arr.push(val)}return n;};
@@ -18,7 +18,7 @@ export function applyBaixas20261207(root,out){
  assert.equal(rows.reduce((c,r)=>c+Math.round(Number(r[9])*100),0),1021223);assert(rows.every(r=>['2026-12-04','2026-12-05'].includes(r[0])&&r[8]>0&&r[9]>=0&&r[16]==='IGUAL'));
  const read=n=>fs.readFileSync(path.join(out,n),'utf8'),write=(n,v)=>fs.writeFileSync(path.join(out,n),v);
  const ctx=vm.createContext({window:{}});for(const name of names)vm.runInContext(read(name),ctx,{timeout:5000});
- const P=ctx.window.MOVEMENTS_COMPLETE_2026197,D=P.dict;
+ const P=ctx.window.MOVEMENTS_COMPLETE_20261103,D=P.dict;
  assert.equal(P.meta.records,23703);assert.equal(Math.round(P.meta.value*100),268945985);
  assert.equal(sum(P.rows,7),23703);assert.equal(sum(P.rows,6),268945985);
  assert.equal(P.meta.to,'2026-12-03');
@@ -33,7 +33,6 @@ export function applyBaixas20261207(root,out){
   const [date,company,localCode,localName,code,product,group,unit,quantity,cost]=r;
   const cents=Math.round(Number(cost)*100);
   let li=D.local.findIndex(x=>String(x[0])===String(localCode)); if(li<0){li=D.local.length;D.local.push([String(localCode),String(localName)]);}
-  if(!D.local[li])D.local.push([String(localCode),String(localName)]);
   assert.equal(String(D.local[li][1]),String(localName));
   const fi=idx(D.company,r[12]),gi=idx(D.group,group),ui=idx(D.unit,unit),mi=idx(D.month,date.slice(0,7));
   let pi=products.get(String(code));
@@ -64,10 +63,10 @@ export function applyBaixas20261207(root,out){
   status:{IGUAL:count-sum(all,8),DIFERENTE:sum(all,8)},
   years:Object.fromEntries(Object.entries(years).map(([y,v])=>[y,{records:v.records,value:v.cents/100}])),
   months:Object.fromEntries(Object.entries(months).map(([y,v])=>[y,{records:v.records,value:v.cents/100}]))};
- write(names[0],'window.MOVEMENTS_COMPLETE_2026197='+JSON.stringify({...P,rows:[]})+';\n');
+ write(names[0],'window.MOVEMENTS_COMPLETE_20261103='+JSON.stringify({...P,rows:[]})+';\n');
  const part=Math.ceil(all.length/4);
  for(let i=0;i<4;i++)write(names[i+1],
-  'window.MOVEMENTS_COMPLETE_2026197.rows.push(...'+JSON.stringify(all.slice(i*part,(i+1)*part))+');\n');
+  'window.MOVEMENTS_COMPLETE_20261103.rows.push(...'+JSON.stringify(all.slice(i*part,(i+1)*part))+');\n');
  const dailyFile=path.join(out,'baixas-detalhe-2026.json.gz');
  const detail=JSON.parse(gunzipSync(fs.readFileSync(dailyFile)).toString('utf8'));
  assert.equal(detail.meta.to,'2026-12-03');
@@ -77,11 +76,11 @@ export function applyBaixas20261207(root,out){
  assert.equal(sum(detail.rows,7),years['2026'].records);
  assert.equal(sum(detail.rows,6),years['2026'].cents);
  fs.writeFileSync(dailyFile,gzipSync(Buffer.from(JSON.stringify(detail)),{level:9,mtime:0}));
- let history=read('movement-history-ui-2026197.js');
+ let history=read('movement-history-ui-20261103.js');
  const cached=/\/baixas-detalhe-'\+year\+'\.json\.gz\?v=[^']+/;
  assert(cached.test(history));history=history.replace(cached,"/baixas-detalhe-'+year+'.json.gz?v=20261207-124327");
- write('movement-history-ui-2026197.js',history);
- let reconcile=read('movement-reconcile-full-2026197.js');
+ write('movement-history-ui-20261103.js',history);
+ let reconcile=read('movement-reconcile-full-20261103.js');
  const change=(re,next)=>{assert(re.test(reconcile),'ERP reconciliation format has changed');reconcile=reconcile.replace(re,next);};
  change(/if\(meta\.records!==\d+\|\|[\s\S]*?throw Error\('Baixas ERP 2024-2026: fonte nao confere'\);/,
   'if(meta.records!=='+count+'||Math.round(meta.value*100)!=='+cents+
@@ -106,7 +105,7 @@ export function applyBaixas20261207(root,out){
   '. Dezembro parcial não entra nos 23 meses completos para estoque mínimo. Saldo físico ERP de 04/12, sem dupla baixa.';
  change(/box\.innerHTML=[\s\S]*?;\s*summary\.prepend\(box\);/,
   'box.innerHTML='+JSON.stringify(summary)+';summary.prepend(box);');
- write('movement-reconcile-full-2026197.js',reconcile);
+ write('movement-reconcile-full-20261103.js',reconcile);
  const localCodes=new Set(),networkCodes=new Set();
  for(const r of all){if(r[5]<=0)continue;const loc=D.local[r[1]],prod=D.product[r[3]];
   if(loc&&prod){localCodes.add(String(loc[0])+'|'+String(prod[0]));networkCodes.add(String(prod[0]));}}
@@ -117,7 +116,7 @@ export function applyBaixas20261207(root,out){
   const code=read(name);assert(code.startsWith('window.DB_WITHDRAWAL_HISTORY_2024_2026='));
   write(name,prelude+code.replace(/^window\.DB_WITHDRAWAL_HISTORY_2024_2026=[^\n]+\n/,''));
  }
- for(const name of [names[0],...names.slice(1),'movement-reconcile-full-2026197.js','movement-history-ui-2026197.js'])
+ for(const name of [names[0],...names.slice(1),'movement-reconcile-full-20261103.js','movement-history-ui-20261103.js'])
   new vm.Script(read(name),{filename:name});
  return {source,sourceSHA256:m.sourceSHA256,received:rows.length,added:added.length,duplicateSequences:duplicates,
   addedCents:delta,withdrawalsRecords:count,withdrawalsCents:cents,month:'2026-12',minimumClosedMonths:23,
