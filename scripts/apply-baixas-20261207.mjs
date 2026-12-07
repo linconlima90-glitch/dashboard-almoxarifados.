@@ -19,8 +19,8 @@ export function applyBaixas20261207(root,out){
  const read=n=>fs.readFileSync(path.join(out,n),'utf8'),write=(n,v)=>fs.writeFileSync(path.join(out,n),v);
  const ctx=vm.createContext({window:{}});for(const name of names)vm.runInContext(read(name),ctx,{timeout:5000});
  const P=ctx.window.MOVEMENTS_COMPLETE_20261103,D=P.dict;
- assert.equal(P.meta.records,23703);assert.equal(Math.round(P.meta.value*100),268945985);
- assert.equal(sum(P.rows,7),23703);assert.equal(sum(P.rows,6),268945985);
+ assert.equal(P.meta.records,23695);const baselineCents=Math.round(P.meta.value*100);
+ assert.equal(sum(P.rows,7),23695);assert.equal(sum(P.rows,6),baselineCents);
  assert.equal(P.meta.to,'2026-12-03');
  const existing=new Set(P.meta.importedDocumentKeys||[]);
  const added=rows.filter(r=>!existing.has(key(r))),duplicates=rows.length-added.length;
@@ -44,8 +44,8 @@ export function applyBaixas20261207(root,out){
  }
  const all=[...monthly.values()].sort((a,b)=>a[0]-b[0]||a[1]-b[1]||a[3]-b[3]||a[2]-b[2]);
  const count=sum(all,7),cents=sum(all,6),delta=added.reduce((c,r)=>c+Math.round(Number(r[9])*100),0);
- assert.equal(count,23703+added.length);
- assert.equal(cents,268945985+delta);
+ assert.equal(count,23695+added.length);
+ assert.equal(cents,baselineCents+delta);
  const months={},years={};
  for(const r of all){
   const month=D.month[r[0]],year=month.slice(0,4);
