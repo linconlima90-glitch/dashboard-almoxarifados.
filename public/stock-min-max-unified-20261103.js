@@ -1342,7 +1342,7 @@
       '<div class="dbmx-kpi need"><span>Produtos abaixo do mínimo · físico</span><strong>'+int(low.length)+'</strong></div>'+
       '<div class="dbmx-kpi need"><span>Valor estimado de reposição</span><strong>'+brl(needValue)+'</strong></div>'+
       '<div class="dbmx-kpi excess"><span>Produtos com excedente confirmado · físico</span><strong>'+int(high.length)+'</strong>'+
-      '<small>Somente histórico confiável+'</small></div>'+
+      '<small>Somente histórico confiável</small></div>'+
       '<div class="dbmx-kpi excess"><span>Valor do excedente confirmado</span><strong>'+brl(excessValue)+'</strong>'+
       '<small>Sem excedente provisório</small></div>'+
       '<div class="dbmx-kpi"><span>Almoxarifados com compra ou excedente</span><strong>'+
