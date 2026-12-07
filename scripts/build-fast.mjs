@@ -165,6 +165,9 @@ const buyNov13=JSON.parse(read('data/purchases-day-20261113.json'));
 assert.equal(buyNov13.meta.sourceSHA256,'0fa16fc1f4d6fe7f5a00037e0741bdb802e9d52b173d34f717c10dd923c55ec1');
 assert.equal(buyNov13.added.length,8);
 assert.equal(buyNov13.added.reduce((total,r)=>total+r[15],0),401105);
+const buyDec07=JSON.parse(gunzipSync(Buffer.from(read('data/purchases-20261207.b64').trim(),'base64')).toString('utf8'));
+assert.equal(buyDec07.meta.sourceSHA256,'3f803dea56781bef7de178bd2e523cd24746b87a0167bd8e4f33dafdcb29c54a');
+assert.equal(buyDec07.rows.length,182);assert.equal(buyDec07.rows.reduce((s,r)=>s+r[15],0),7454388);
 const buyNov17=JSON.parse(read('data/purchases-day-20261117.json'));
 assert.equal(buyNov17.meta.records,24);
 assert.equal(buyNov17.meta.cents,784514);
@@ -186,7 +189,7 @@ fs.writeFileSync(path.join(out,'purchase-update.js'),
   'window.DB_PURCHASES_20261113_DELTA='+JSON.stringify(buyNov13)+';\n'+
   'window.DB_PURCHASES_20261117_DELTA='+JSON.stringify(buyNov17)+';\n'+
   read('public/purchase-update.js'),'utf8');
-report.comprasAtualizadas={previous:buyPack.meta,nov13:buyNov13.meta,newest:buyNov17.meta,rowsAfter:2954,centsAfter:186537970};
+report.comprasAtualizadas={previous:buyPack.meta,nov13:buyNov13.meta,nov17:buyNov17.meta,newest:buyDec07.meta,rowsAfter:3112,centsAfter:193207844,updatedRows:158,duplicateRows:24,costCorrections:1};
 // Monta a fotografia auditada de compras sem transportar arquivos Excel ao navegador.
 const auditedPurchaseB64=Array.from({length:4},(_,i)=>{
   const filename='public/audited-purchase-part-20261103-'+(i+1)+'.js';
