@@ -1542,7 +1542,7 @@ with sync_playwright() as p:
             assert all(x['kind'] in ['need','excess','ok','history'] for x in statuses),statuses
             assert all(x['label'] in ['REPOR','EXCEDENTE DISPONÍVEL',
                 'EXCEDENTE · HISTÓRICO INSUFICIENTE','ESTOQUE ADEQUADO',
-                'SEM BAIXAS','HISTÓRICO INSUFICIENTE','REVISAR UNIDADE'] for x in statuses),statuses
+                'SEM BAIXAS','HISTÓRICO INSUFICIENTE','REVISAR UNIDADE','CONFERIR NECESSIDADE'] for x in statuses),statuses
             # Estoque com menos de 3 meses fica pendente de conferencia,
             # sem excedente, sem compra e sem transferencia automatica.
             provisional_audit=page.evaluate("""() => {
