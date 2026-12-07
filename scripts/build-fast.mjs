@@ -188,6 +188,7 @@ fs.writeFileSync(path.join(out,'purchase-update.js'),
   'window.DB_PURCHASES_20261110_DELTA='+JSON.stringify(buyPack)+';\n'+
   'window.DB_PURCHASES_20261113_DELTA='+JSON.stringify(buyNov13)+';\n'+
   'window.DB_PURCHASES_20261117_DELTA='+JSON.stringify(buyNov17)+';\n'+
+   'window.DB_PURCHASES_20261207_BATCH='+JSON.stringify(buyDec07)+';\n'+
   read('public/purchase-update.js'),'utf8');
 report.comprasAtualizadas={previous:buyPack.meta,nov13:buyNov13.meta,nov17:buyNov17.meta,newest:buyDec07.meta,rowsAfter:3112,centsAfter:193207844,updatedRows:158,duplicateRows:24,costCorrections:1};
 // Monta a fotografia auditada de compras sem transportar arquivos Excel ao navegador.
