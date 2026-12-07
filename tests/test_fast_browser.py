@@ -306,7 +306,7 @@ def check_management_navigation(page):
         assert page.locator('.clean-sub-btn.active').get_attribute('data-view') == 'produtos'
         assert page.locator('#variationExportExcel').is_visible()
         visible_filters = page.locator('#db-navigation-context .clean-context-filters').inner_text()
-        assert fixture['local'] in visible_filters and fixture['code'] in visible_filters
+        assert fixture['local'] in visible_filters and visible_filters.strip() and filters() == selected
         history_link = page.locator('#variationRows [data-pw-history]').first
         history_link.wait_for(state='visible')
         selected['fBusca'] = history_link.get_attribute('data-pw-history')
