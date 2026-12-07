@@ -4,7 +4,7 @@
 (function(){
   'use strict';
   if(window.DB_MINIMUM_HISTORY_REVIEW)return;
-  const norm=value=>String(value??'').trim().toUpperCase();
+  const norm=value=>String(value??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toUpperCase();
   const value=x=>Number(x)||0;
   const requiredMonths=3;
   let lastSource=null,lastCount=-1,cache=null;
@@ -20,6 +20,8 @@
     for(const row of source){
       const year=String(row.year);
       if(year!=='2025'&&year!=='2026')continue;
+      // Apenas os 23 meses fechados servem de base para planejamento; dezembro
+      // em aberto integra o total, mas nao qualifica historico confiavel.
       const limit=year==='2026'?11:12,unit=norm(row.un),
         code=String(row.codigo),warehouse=String(row.codigo_local);
       for(let i=0;i<limit;i++){
@@ -40,7 +42,11 @@
     const k=isNetwork?code+'|'+unit:String(row.codigo_local)+'|'+code+'|'+unit;
     const set=(isNetwork?network:local).get(k);
     if(!set||!set.size){
-      // Anuais com fonte exata podem conter o total de meses na propria linha.
+      // A linha anual possui meses exatos e pode validar ate o ano filtrado.
+      if(year&&Array.isArray(row.months)){
+        const limit=String(year)==='2026'?11:12;
+        return row.months.slice(0,limit).filter(x=>value(x)>0).length;
+      }
       return Number.isInteger(row.active_month_buckets)?
         Math.max(0,row.active_month_buckets):0;
     }
@@ -54,7 +60,15 @@
     if(row.status==='FORA DO ESCOPO'||window.DB_MINIMUM_EXCLUDED?.(row))return row;
     const total=value(row.total);
     const months=activeMonths(row,year||row.year||'');
-    if(total>0 && months>=requiredMonths)return row;
+    if(total>0 && months>=requiredMonths){
+      if(!row.history_review)return row;
+      const restored={...row};
+      delete restored.history_review;
+      delete restored.review_reason;
+      delete restored.history_months;
+      delete restored.eligible_for_automatic_planning;
+      return restored;
+    }
     const hasHistory=total>0;
     return {...row,
       need:0,need_value:0,excess:0,
