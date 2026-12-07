@@ -1543,8 +1543,8 @@ with sync_playwright() as p:
             assert all(x['label'] in ['REPOR','EXCEDENTE DISPONÍVEL',
                 'EXCEDENTE · HISTÓRICO INSUFICIENTE','ESTOQUE ADEQUADO',
                 'SEM BAIXAS','HISTÓRICO INSUFICIENTE','REVISAR UNIDADE'] for x in statuses),statuses
-            # Estoque com menos de 3 meses com baixas entra em excedente
-            # provisório: aparece no filtro, mas não gera transferência automática.
+            # Estoque com menos de 3 meses fica pendente de conferencia,
+            # sem excedente, sem compra e sem transferencia automatica.
             provisional_audit=page.evaluate("""() => {
               const meta=window.DB_STOCK_UNIFIED.meta||{};
               return {
@@ -1559,12 +1559,12 @@ with sync_playwright() as p:
                 historyMonths:meta.minimumHistoryActiveMonths
               };
             }""")
-            assert provisional_audit['provisional']>0, provisional_audit
+            assert provisional_audit['provisional']==0, provisional_audit
             assert provisional_audit['total']==provisional_audit['provisional']+provisional_audit['confirmed'], provisional_audit
             assert abs(provisional_audit['amount']-provisional_audit['provisionalValue']-provisional_audit['confirmedValue'])<0.02, provisional_audit
-            assert provisional_audit['noAutoTransfers'] and provisional_audit['needsReview'], provisional_audit
+            assert provisional_audit['noAutoTransfers'] and not provisional_audit['needsReview'], provisional_audit
             assert provisional_audit['historyMonths']==3, provisional_audit
-            assert page.locator('#db-stock-maximum .dbmx-kpi',has_text='Excedentes por histórico insuficiente').count()==1
+            assert page.locator('#db-stock-maximum .dbmx-kpi',has_text='Conferir necessidade').count()==1
             # Os produtos devem expandir abaixo do respectivo grupo, sem painel de detalhe apartado.
             panel.locator('.dbmx-group').first.click()
             assert panel.locator('.dbmx-products').count()==0
