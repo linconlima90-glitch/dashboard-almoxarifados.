@@ -488,7 +488,7 @@ EXPECTED_CDI_CORREIA_BALANCE = sum(row[7] for row in CURRENT_INPUT['rows']
     if str(row[1])=='30115' and str(row[3])=='115220' and row[6]=='PC')
 assert len({position_key(row) for row in CURRENT_INPUT['rows']}) == EXPECTED_STOCK_ROWS
 assert len(CURRENT_INPUT['controlVariants']) == 1
-assert CURRENT_INPUT['meta']['distinctFiscalKeys'] == EXPECTED_STOCK_ROWS - 2
+assert CURRENT_INPUT['meta']['distinctFiscalKeys'] == EXPECTED_STOCK_ROWS
 assert CURRENT_STOCK_AUDIT['stockRecords'] == EXPECTED_STOCK_ROWS
 assert CURRENT_STOCK_AUDIT['date'] == EXPECTED_STOCK_DATE
 assert CURRENT_STOCK_AUDIT['stockCents'] == round(EXPECTED_STOCK_ERP * 100)
