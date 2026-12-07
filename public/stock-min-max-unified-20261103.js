@@ -15,7 +15,7 @@
   };
   const filterKinds=[
     {id:'need',label:'Repor'},
-    {id:'excess',label:'Excedente (incluindo provisório)'},
+    {id:'excess',label:'Excedente confirmado'},
     {id:'history',label:'Histórico insuficiente / revisar'},
     {id:'ok',label:'Dentro da faixa'}
   ];
@@ -135,14 +135,13 @@
       // PROVISORIO, sem gerar pedido ou transferencia automatica.
       const historyInsufficient=!(avg>0&&n(x.total)>0&&count>=3);
       const reliable=!historyInsufficient&&!mixed;
-      const provisionalExcess=!vk&&historyInsufficient&&balance>0;
+      const provisionalExcess=false; // Histórico insuficiente não autoriza excedente.
       const maximum=reliable?ceil(avg*config.months,x.un):null;
       const need=historyInsufficient||mixed?0:ceil(Math.max(0,minimum-balance),x.un);
-      const excess=provisionalExcess?Math.max(0,remaining(balance,x.un)):
-        reliable&&balance>maximum?Math.max(0,remaining(balance-maximum,x.un)):0;
-      const condition=provisionalExcess?'EXCEDENTE SEM HISTÓRICO':
+      const excess=reliable&&balance>maximum?Math.max(0,remaining(balance-maximum,x.un)):0;
+      const condition=!reliable?'CONFERIR NECESSIDADE':
         need>0?'REPOR':excess>0?'ACIMA DO MÁXIMO':
-        !reliable?'REVISAR HISTÓRICO':(balance<minimum*1.25?'ATENÇÃO':'DENTRO DA FAIXA');
+        (balance<minimum*1.25?'ATENÇÃO':'DENTRO DA FAIXA');
       const item={
         local:str(x.local),codigo_local:str(x.codigo_local),grupo:str(x.grupo||'SEM GRUPO'),
         codigo:str(x.codigo),produto:str(x.produto),un:str(x.un),
@@ -447,9 +446,9 @@
   function statusLabel(row){
     const kind=statusKind(row);
     if(kind==='need')return 'REPOR';
-    if(row.provisionalExcess)return 'EXCEDENTE · HISTÓRICO INSUFICIENTE';
+    if(!row.reliable)return 'CONFERIR NECESSIDADE';
     if(kind==='excess')return 'EXCEDENTE DISPONÍVEL';
-    if(kind==='history')return row.mixed?'REVISAR UNIDADE':(row.active===0?'SEM BAIXAS':'HISTÓRICO INSUFICIENTE');
+    if(kind==='history')return 'CONFERIR NECESSIDADE';
     return 'ESTOQUE ADEQUADO';
   }
   function statusCounts(rows){
@@ -849,11 +848,9 @@
         const note=x.transfer.length?' · Possível transferência para '+x.transfer
           .map(o=>o.local+' ('+qty(o.qty)+' '+x.un+')').join('; '):'';
         const kind=statusKind(x);
-        const warning=x.provisionalExcess?
-          'Saldo integral considerado excedente provisório: menos de 3 meses com baixas. Confirmar uso antes de transferir. '+
-          (x.mixed?'Unidade de medida divergente. ':''):
-          (x.mixed?'Unidade de medida divergente. ':
-          (!x.reliable&&x.need>0?'Estoque máximo depende de revisão do histórico. ':''));
+        const warning=!x.reliable?
+          'Conferir necessidade: histórico com menos de 3 meses distintos de baixas ou unidade divergente. Sem reposição ou transferência automática. '+
+          (x.mixed?'Unidade de medida divergente. ':'') : '';
         const explanation=kind==='ok'&&x.condition==='ATENÇÃO'?
           'Próximo do mínimo, mas sem compra necessária. ':(
             kind==='history'?'Não gerar alerta automático de máximo sem consumo suficiente. ':'');
@@ -1344,14 +1341,14 @@
       '<div class="dbmx-kpis">'+
       '<div class="dbmx-kpi need"><span>Produtos abaixo do mínimo · físico</span><strong>'+int(low.length)+'</strong></div>'+
       '<div class="dbmx-kpi need"><span>Valor estimado de reposição</span><strong>'+brl(needValue)+'</strong></div>'+
-      '<div class="dbmx-kpi excess"><span>Produtos com excedente · físico</span><strong>'+int(high.length)+'</strong>'+
-      '<small>Confirmados: '+int(confirmed.length)+' · a revisar: '+int(provisional.length)+'</small></div>'+
-      '<div class="dbmx-kpi excess"><span>Valor do excedente (inclui revisão)</span><strong>'+brl(excessValue)+'</strong>'+
-      '<small>'+brl(provisionalValue)+' sem histórico suficiente</small></div>'+
+      '<div class="dbmx-kpi excess"><span>Produtos com excedente confirmado · físico</span><strong>'+int(high.length)+'</strong>'+
+      '<small>Somente histórico confiável+'</small></div>'+
+      '<div class="dbmx-kpi excess"><span>Valor do excedente confirmado</span><strong>'+brl(excessValue)+'</strong>'+
+      '<small>Sem excedente provisório</small></div>'+
       '<div class="dbmx-kpi"><span>Almoxarifados com compra ou excedente</span><strong>'+
       int(locals.filter(x=>!x.network&&(x.needCount>0||x.excessCount>0)).length)+'</strong></div>'+
-      '<div class="dbmx-kpi"><span>Excedentes por histórico insuficiente</span><strong>'+int(provisional.length)+'</strong>'+
-      '<small>Sem 3 meses com baixas; revisar antes de realocar</small></div>'+
+      '<div class="dbmx-kpi"><span>Conferir necessidade</span><strong>'+int(manual.length)+'</strong>'+
+      '<small>Menos de 3 meses com baixas ou unidade divergente</small></div>'+
       '</div>'+normalizationNote(physical)+shared.html+'<div class="dbmx-list"><div class="dbmx-list-heading"><h3>1. Almoxarifados</h3>'+
       '<span>Ordem: maior valor a repor primeiro. Clique para abrir grupos e produtos.</span></div>'+
       '<div class="dbmx-legend">'+
@@ -1384,11 +1381,11 @@
       }).join('')+'</div>'+
       '<div class="dbmx-note"><b>Critérios:</b> mínimo de referência = média das baixas × 2 meses; máximo = média × '+
       config.months+' meses somente com histórico suficiente; a compra automática exige série confiável. '+
-      'Excedente confirmado = máximo entre zero e (saldo − máximo); excedente a revisar = saldo físico quando o histórico tiver menos de 3 meses com baixas. '+
+      'Excedente confirmado = máximo entre zero e (saldo − máximo), apenas com histórico suficiente. '+
       'Valores são estimativas pelo custo de referência na mesma unidade de consumo, não economia já realizada. '+
       'Excedente confirmado = saldo acima do teto de '+config.months+' meses (com 3 ou mais meses com baixas e unidade consistente). '+
-      'Com menos de 3 meses com baixas, todo saldo físico é sinalizado como excedente <b>provisório</b>: entra nos indicadores de excedente, '+
-      'mas não gera compra nem transferência automática. Unidade divergente exige conferência. Pneus, câmaras e cimento '+
+      'Com menos de 3 meses distintos com baixas, o item fica em <b>CONFERIR NECESSIDADE</b>: saldo preservado, excedente zero, '+
+      'sem compra nem transferência automática. Unidade divergente exige conferência. Pneus, câmaras e cimento '
       'continuam excluídos. 2024 e dezembro/2026 (em andamento) não entram nas médias. '+
       'CDI de Peças Chuá usa demanda consolidada da rede e não integra os totais físicos, evitando dupla contagem. '+
       'Possíveis transferências são sugestões sujeitas a conferência de unidade, empresa fiscal e disponibilidade. '+
@@ -1415,7 +1412,7 @@
       physicalExcessItems:high.length,physicalExcessValue:excessValue,
       provisionalExcessItems:provisional.length,provisionalExcessValue:provisionalValue,
       verifiedExcessItems:confirmed.length,verifiedExcessValue:confirmedValue,
-      provisionalExcessNeedsValidation:true,provisionalExcessAutoTransfers:false,
+      provisionalExcessNeedsValidation:false,provisionalExcessAutoTransfers:false,
       minimumHistoryActiveMonths:3,
       warehousesWithExcess:locals.filter(x=>!x.network&&x.excessCount>0).length,
       insufficientHistoryItems:manual.length,missingCostItems:missingExcess,
