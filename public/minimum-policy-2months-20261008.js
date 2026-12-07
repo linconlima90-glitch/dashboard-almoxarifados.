@@ -187,7 +187,7 @@
       [...select.options].some(o=>o.value==='2025')&&[...select.options].some(o=>o.value==='2026'));
     const year=yearSelect?.value||'';
     let list=year&&typeof minimumRowsForYear==='function'?minimumRowsForYear(base,year):base;
-    const allowed=new Set(['SEM ESTOQUE','ABAIXO DO MÍNIMO','ATENÇÃO','OK','HISTÓRICO PARCIAL','SEM DADOS DE BAIXA']);
+    const allowed=new Set(['SEM ESTOQUE','ABAIXO DO MÍNIMO','ATENÇÃO','OK','HISTÓRICO PARCIAL','SEM DADOS DE BAIXA','CONFERIR NECESSIDADE']);
     const statuses=[...view.querySelectorAll('input[type="checkbox"]:checked')]
       .map(input=>input.value).filter(status=>allowed.has(status));
     if(statuses.length)list=list.filter(x=>statuses.includes(x.status));
