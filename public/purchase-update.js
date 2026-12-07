@@ -99,12 +99,54 @@ if(newerCents!==784514||receivedCount!==21||pendingCount!==3||
    receivedCents!==667529||pendingCents!==116985||
    NEW_PURCHASES.length!==2954||moneyCents(NEW_PURCHASES)!==186537970)
    throw Error('Conferencia financeira da remessa de 17/11 nao fechou');
+// Remessa ERP de 07/12: conciliacao por documento + sequencia + produto + local.
+const C=window.DB_PURCHASES_20261207_BATCH;
+if(!C||C.meta?.sourceSHA256!=='3f803dea56781bef7de178bd2e523cd24746b87a0167bd8e4f33dafdcb29c54a'||
+ C.meta.records!==182||C.meta.cents!==7454388||C.rows?.length!==182)
+ throw Error('Compras 07/12 indisponiveis ou nao auditadas');
+let repeated=0,added=0,corrected=0,received=0,pending=0,newCents20261207=0,adjustedCents20261207=0;
+const auditKeys=new Set();
+for(const r of C.rows){
+ const [data,nrounico,seq,codigo,codigo_local,fornecedor_codigo,fornecedor,
+  empresa_compra,empresa_local,local,grupo,produto,un,qtd,priceMicro,cents,status,nota,
+  observacao,top,chaveNfe]=r;
+ const k=[nrounico,seq,codigo,codigo_local].map(Number).join('|');
+ if(auditKeys.has(k))throw Error('Compra duplicada no ERP 07/12: '+k);
+ auditKeys.add(k);
+ if(!(Number(qtd)>0&&Number.isInteger(cents)&&cents>=0&&priceMicro>0&&top===89&&
+  ['LANC.RECEB.','NÃO LANC.RECEB.'].includes(status)&&/^\\d{2}\\/11\\/2026$/.test(data)))
+  throw Error('Registro de compras ERP invalido: '+k);
+ const before=byKey.get(k);
+ if(before){
+  repeated++;
+  if(before.codigo!=codigo||before.codigo_local!=codigo_local||before.qtd!==qtd||before.un!==un||before.data!==data)
+    throw Error('Identidade alterada em compra previamente cadastrada: '+k);
+  if(Math.round(Number(before.valor)*100)!==cents||before.status!==status){
+   adjustedCents20261207+=cents-Math.round(Number(before.valor)*100);
+   before.valor=cents/100;before.preco=priceMicro/1000000;before.status=status;
+   corrected++;
+  }
+ }else{
+  const purchase={status,nrounico,nota,data,fornecedor_codigo,fornecedor,empresa_compra,
+   empresa_local,codigo,grupo,produto,un,local,qtd,preco:priceMicro/1000000,
+   valor:cents/100,observacao,seq,codigo_local,top,chaveNfe};
+  byKey.set(k,purchase);NEW_PURCHASES.push(purchase);added++;newCents20261207+=cents;
+ }
+ if(status==='LANC.RECEB.')received++;else pending++;
+}
+if(repeated!==24||added!==158||corrected!==1||adjustedCents20261207!==-1220||
+ received!==167||pending!==15||newCents20261207!==6671094||
+ NEW_PURCHASES.length!==3112||moneyCents(NEW_PURCHASES)!==193207844)
+ throw Error('Remessa 07/12 diverge do historico de compras: '+JSON.stringify({repeated,added,corrected,adjustedCents20261207,received,pending,newCents20261207}));
+window.DB_PURCHASES_20261207_AUDIT={...C.meta,ready:true,previouslyRegistered:repeated,
+ added,corrected,adjustedCents:adjustedCents20261207,addedCents:newCents20261207,
+ note:'Repeticoes nao foram duplicadas; 1 compra teve custo ERP retificado. Recebimentos pendentes nao sao comprovacao de entrega.'};
 window.DB_PURCHASES_20261117_AUDIT={...Z.meta,ready:true,duplicateLines:0,
   note:'Tres linhas nao recebidas sao exibidas como pendencia, nao como economia realizada.'};
 window.DB_PURCHASES_20261113_AUDIT={...Y.meta,ready:true,duplicateLines:0};
-const newMeta={...m,source:'COMPRAS_DE_INSUMOS_POR_LOCAL(7).xlsx',sourceRows:2954,count:2954,older:2309,
- recent:645,fim:'13/11/2026',sourceSHA256:Z.meta.sourceFile,incremental:Z.meta,previousIncremental:Y.meta,audited:true,
- receiptSummary:{received:Z.meta.received,receivedCents:Z.meta.receivedCents,pending:Z.meta.pending,pendingCents:Z.meta.pendingCents}};
+const newMeta={...m,source:'COMPRAS_DE_INSUMOS_POR_LOCAL(9).xlsx',sourceRows:3112,count:3112,older:2309,
+ recent:803,fim:'30/11/2026',sourceSHA256:C.meta.sourceSHA256,incremental:C.meta,previousIncremental:Z.meta,audited:true,
+ receiptSummary:{received:C.meta.received,pending:C.meta.pending,previouslyRegistered:repeated,added,corrected}};
 window.DB_PURCHASES_20261110_AUDIT={...X.meta,ready:true};
 
 PURCHASES.splice(0,PURCHASES.length,...NEW_PURCHASES);
