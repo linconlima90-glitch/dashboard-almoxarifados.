@@ -40,6 +40,9 @@ let source = read('public/index.html')
   .replaceAll('Mínimo 4M', 'Mínimo 2 meses')
   .replaceAll('Mínimo Local 4M', 'Mínimo Local 2 meses')
   .replaceAll('mínimo de 4 meses', 'mínimo de 2 meses')
+  .replace('<label><input type="checkbox" value="SEM DADOS DE BAIXA" onchange="setMinimumStatuses()"> Sem dados de baixa</label>',
+    '<label><input type="checkbox" value="SEM DADOS DE BAIXA" onchange="setMinimumStatuses()"> Sem dados de baixa</label>\\n'+
+    '<label><input type="checkbox" value="CONFERIR NECESSIDADE" onchange="setMinimumStatuses()"> Conferir necessidade</label>')
   .replace('Todos os anos · média com 19 observações completas', 'Todos os anos · média dos meses completos do histórico')
   .replace('2026 · média com jan–ago (8 meses completos); setembro parcial só entra na quantidade total',
     '2026 · média com jan–nov (11 meses completos); dezembro em andamento não entra na média')
