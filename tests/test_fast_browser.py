@@ -500,7 +500,7 @@ for year in ('2024','2025','2026'):
 BAIXAS_AUDIT['october'].update(WITHDRAWAL_HISTORY['months']['2026-10'])
 BAIXAS_AUDIT['november'].update(WITHDRAWAL_HISTORY['months']['2026-11'])
 assert CURRENT_STOCK_AUDIT['physicalStockNotDiscountedTwice'] and CURRENT_STOCK_AUDIT['stockRecords'] == 4675
-assert json.loads((root / 'build-report.json').read_text(encoding='utf-8'))['baixasAtualizadas20261204']['withdrawalsRecords'] == BAIXAS_AUDIT['revisedRecords']
+assert json.loads((root / 'build-report.json').read_text(encoding='utf-8'))['baixasAtualizadas20261207']['withdrawalsRecords'] == BAIXAS_AUDIT['revisedRecords']
 assert CURRENT_REMESSA['withdrawals']['added'] == len(WITHDRAWAL_INPUT['withdrawals']['rows'])
 assert CURRENT_REMESSA['withdrawals']['addedCents'] == sum(row[9] for row in WITHDRAWAL_INPUT['withdrawals']['rows'])
 class QuietHandler(http.server.SimpleHTTPRequestHandler):
