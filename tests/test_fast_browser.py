@@ -786,15 +786,15 @@ with sync_playwright() as p:
           octoberUnique: (() => {const rows=PURCHASES.filter(x=>x.data.slice(3)==='10/2026');return new Set(rows.map(x=>[x.nrounico,x.seq,x.codigo,x.codigo_local].join('|'))).size===rows.length;})(),
           rollerRef: PURCHASES.find(x=>x.codigo===107385 && String(x.nota)==='138466')?.preco,
           correctMeta: window.LATEST_PURCHASE_META?.audited===true &&
-            window.LATEST_PURCHASE_META?.sourceRows===2954 &&
-            window.LATEST_PURCHASE_META?.source==='COMPRAS_DE_INSUMOS_POR_LOCAL(7).xlsx'
+            window.LATEST_PURCHASE_META?.sourceRows===3112 &&
+            window.LATEST_PURCHASE_META?.source==='COMPRAS_DE_INSUMOS_POR_LOCAL(9).xlsx'
         })""")
-        if purchase_checks['rows']!=2954:
+        if purchase_checks['rows']!=3112:
             print('PURCHASE DEBUG',name,'ERRORS',errors,'DELTA',page.evaluate("""() => ({delta:window.DB_PURCHASES_20261110_DELTA?.meta, audited:window.DB_AUDITED_PURCHASE_META, latest:window.LATEST_PURCHASE_META, loaded:window.DB_AUDITED_PURCHASE_READY})"""),flush=True)
         assert purchase_checks['aug']==197 and purchase_checks['sep']==241 and purchase_checks['oct']==152, purchase_checks
         assert abs(purchase_checks['sepValue']-118631.41)<0.02 and abs(purchase_checks['octValue']-88306.91)<0.02, purchase_checks
-        assert abs(purchase_checks['monthlyOct']-88306.91)<0.02 and abs(purchase_checks['total']-1865379.70)<0.02, purchase_checks
-        assert purchase_checks['rows']==2954 and purchase_checks['historical2025']==1149 and purchase_checks['historical2026']==1805, purchase_checks
+        assert abs(purchase_checks['monthlyOct']-88306.91)<0.02 and abs(purchase_checks['total']-1932078.44)<0.02, purchase_checks
+        assert purchase_checks['rows']==3112 and purchase_checks['historical2025']==1149 and purchase_checks['historical2026']==1963, purchase_checks
         assert abs(purchase_checks['rollerRef']-62.11)<0.01 and purchase_checks['correctMeta'] and purchase_checks['octoberUnique'], purchase_checks
         nov13=page.evaluate("""() => ({
             rows:PURCHASES.filter(x=>[2720614,2720618].includes(Number(x.nrounico))).map(x=>({
@@ -813,10 +813,15 @@ with sync_playwright() as p:
             audit:window.DB_PURCHASES_20261117_AUDIT
         })""")
         assert len(nov17['rows'])==24 and len(set(r['key'] for r in nov17['rows']))==24,nov17
-        assert sum(r['cents'] for r in nov17['rows'])==784514,nov17
-        assert sum(r['cents'] for r in nov17['rows'] if r['status']=='LANC.RECEB.')==667529,nov17
+        assert sum(r['cents'] for r in nov17['rows'])==783294,nov17
+        assert sum(r['cents'] for r in nov17['rows'] if r['status']=='LANC.RECEB.')==666309,nov17
         assert sum(r['cents'] for r in nov17['rows'] if r['status']=='NÃO LANC.RECEB.')==116985,nov17
         assert nov17['audit']['ready'] is True and nov17['audit']['duplicateLines']==0,nov17
+
+        dec07=page.evaluate("""() => ({audit:window.DB_PURCHASES_20261207_AUDIT,meta:window.DB_AUDITED_PURCHASE_META})""")
+        assert dec07['audit']['ready'] is True and dec07['audit']['added']==158 and dec07['audit']['previouslyRegistered']==24,dec07
+        assert dec07['audit']['corrected']==1 and dec07['audit']['adjustedCents']==-1220,dec07
+        assert dec07['audit']['addedCents']==6671094 and dec07['meta']['fim']=='30/11/2026',dec07
 
         if optimized and name=='fast':
             audit_summary=page.evaluate("""() => {
