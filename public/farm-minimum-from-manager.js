@@ -6,7 +6,7 @@
   const MONTHS = 2;
   const STATUSES = [
     'SEM ESTOQUE', 'ABAIXO DO MÍNIMO', 'ATENÇÃO', 'OK',
-    'HISTÓRICO PARCIAL', 'SEM DADOS DE BAIXA'
+    'HISTÓRICO PARCIAL', 'SEM DADOS DE BAIXA', 'CONFERIR NECESSIDADE'
   ];
   const state = { year:'', query:'', statuses:new Set() };
   const esc = value => String(value == null ? '' : value).replace(/[&<>"']/g, c =>
@@ -70,13 +70,18 @@
       const noHistory = !(total > 0);
       // Calcular sempre a politica de 2 meses a partir da media atual deste local.
       const minimum = noHistory ? 0 : roundNeed(avg*MONTHS,manager.un);
-      const need = roundNeed(Math.max(0,minimum-stockQty),manager.un);
+      const needsReview = manager.history_review===true ||
+        manager.eligible_for_automatic_planning===false ||
+        manager.status==='CONFERIR NECESSIDADE';
+      const need = needsReview ? 0 : roundNeed(Math.max(0,minimum-stockQty),manager.un);
       let status = 'SEM DADOS DE BAIXA';
       if (avg > 0 && total > 0) {
         status = stockQty <= 0 ? 'SEM ESTOQUE'
           : stockQty < minimum-1e-9 ? 'ABAIXO DO MÍNIMO'
           : stockQty < minimum*1.25-1e-9 ? 'ATENÇÃO' : 'OK';
       } else if (total > 0) status = 'HISTÓRICO PARCIAL';
+      if(needsReview)status=manager.status==='SEM DADOS DE BAIXA'?
+        'SEM DADOS DE BAIXA':'CONFERIR NECESSIDADE';
       return {
         ...manager,
         codigo:String(manager.codigo), grupo:String(manager.grupo || stock?.grupo || 'SEM GRUPO'),
@@ -84,7 +89,8 @@
         un:String(manager.un || stock?.un || ''),
         stock:stockQty, cost, stock_value:stockQty*cost, avg, minimum, need,
         need_value:need*cost, total, coverage:avg>0?stockQty/avg:null,
-        excess:Math.max(0,stockQty-minimum), status,
+        excess:needsReview ? 0 : Math.max(0,stockQty-minimum), status,
+        history_review:needsReview,eligible_for_automatic_planning:!needsReview,
         source:String(manager.source || 'GESTOR PRINCIPAL'),
         cost_source:String(manager.cost_source || (stock ? 'CUSTO DO ESTOQUE ATUAL' : 'CUSTO DE REFERÊNCIA')),
         network_scope:!!manager.network_scope
@@ -175,8 +181,8 @@
     }).join('');
 
     const period = state.year==='2025' ? '2025 · 12 meses completos' :
-      state.year==='2026' ? '2026 · 10 meses completos (novembro parcial)' :
-      '2025 + 2026 · 22 meses completos (2024 apenas consulta)';
+      state.year==='2026' ? '2026 · 11 meses completos (dezembro parcial)' :
+      '2025 + 2026 · 23 meses completos (2024 apenas consulta)';
     const extra = current.usesNetwork
       ? '<div class="sj-note fm-network"><b>Critério do gestor principal para o CDI Chuá:</b> demanda consolidada de todos os almoxarifados, comparada com o saldo atual de Chuá. Não confundir com consumo exclusivo da fazenda.</div>' : '';
     const warning = current.pendingAnnual

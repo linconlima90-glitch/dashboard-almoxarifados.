@@ -500,7 +500,7 @@ for year in ('2024','2025','2026'):
 BAIXAS_AUDIT['october'].update(WITHDRAWAL_HISTORY['months']['2026-10'])
 BAIXAS_AUDIT['november'].update(WITHDRAWAL_HISTORY['months']['2026-11'])
 assert CURRENT_STOCK_AUDIT['physicalStockNotDiscountedTwice'] and CURRENT_STOCK_AUDIT['stockRecords'] == 4641
-assert json.loads((root / 'build-report.json').read_text(encoding='utf-8'))['baixasAtualizadas20261207']['withdrawalsRecords'] == BAIXAS_AUDIT['revisedRecords']
+assert json.loads((root / 'build-report.json').read_text(encoding='utf-8'))['baixasAtualizadas20261208']['withdrawalsRecords'] == BAIXAS_AUDIT['revisedRecords']
 assert CURRENT_REMESSA['withdrawals']['added'] == len(WITHDRAWAL_INPUT['withdrawals']['rows'])
 assert CURRENT_REMESSA['withdrawals']['addedCents'] == sum(row[9] for row in WITHDRAWAL_INPUT['withdrawals']['rows'])
 class QuietHandler(http.server.SimpleHTTPRequestHandler):
@@ -1111,11 +1111,11 @@ with sync_playwright() as p:
                   value:Number(document.querySelector('#erp-h-value').textContent.replace(/[^0-9,]/g,'').replace(',','.')),
                   lastDate:document.querySelector('#erp-h-body tr td')?.textContent,
                   request:performance.getEntriesByType('resource').some(x=>
-                    x.name.endsWith('/baixas-detalhe-2026.json.gz?v=20261207-124327'))
+                    x.name.endsWith('/baixas-detalhe-2026.json.gz?v=20261208-103628'))
                 })""")
                 assert daily_history['records']==BAIXAS_AUDIT['annual']['2026']['records'],daily_history
                 assert abs(daily_history['value']-BAIXAS_AUDIT['annual']['2026']['value'])<0.01,daily_history
-                assert daily_history['lastDate']=='05/12/2026' and daily_history['request'],daily_history
+                assert daily_history['lastDate']=='07/12/2026' and daily_history['request'],daily_history
                 page.locator('#full-movement-history > summary').click()
             else:
                 assert not historical['historyPanel'], 'Consulta consolidada nao pertence ao piloto'
@@ -1542,7 +1542,7 @@ with sync_playwright() as p:
             assert all(x['kind'] in ['need','excess','ok','history'] for x in statuses),statuses
             assert all(x['label'] in ['REPOR','EXCEDENTE DISPONÍVEL',
                 'EXCEDENTE · HISTÓRICO INSUFICIENTE','ESTOQUE ADEQUADO',
-                'SEM BAIXAS','HISTÓRICO INSUFICIENTE','REVISAR UNIDADE'] for x in statuses),statuses
+                'SEM BAIXAS','HISTÓRICO INSUFICIENTE','REVISAR UNIDADE','CONFERIR NECESSIDADE'] for x in statuses),statuses
             # Estoque com menos de 3 meses fica pendente de conferencia,
             # sem excedente, sem compra e sem transferencia automatica.
             provisional_audit=page.evaluate("""() => {
@@ -1875,7 +1875,8 @@ with sync_playwright() as p:
                 }),
                 neverInvent:rows.every(x=>x.status!=='SEM DADOS DE BAIXA'||x.need===0),
                 minCorrect:rows.every(x=>x.avg<=0||x.minimum>=x.avg*2-1e-6),
-                needCorrect:rows.every(x=>Math.abs(x.need-minimumRoundUp(Math.max(x.minimum-x.stock,0),x.un))<1e-6),
+                needCorrect:rows.every(x=>x.history_review||x.eligible_for_automatic_planning===false ? x.need===0 && x.need_value===0 && x.excess===0 : Math.abs(x.need-minimumRoundUp(Math.max(x.minimum-x.stock,0),x.un))<1e-6),
+                needErrors:rows.filter(x=>!(x.history_review||x.eligible_for_automatic_planning===false ? x.need===0 && x.need_value===0 && x.excess===0 : Math.abs(x.need-minimumRoundUp(Math.max(x.minimum-x.stock,0),x.un))<1e-6)).slice(0,8).map(x=>({codigo:x.codigo,un:x.un,minimum:x.minimum,stock:x.stock,need:x.need,status:x.status,review:x.history_review,eligible:x.eligible_for_automatic_planning})),
                 meta:window.FARM_MINIMUM_META,
                 totalHistory:window.MOVEMENTS_REVISED_META.records,
                 noOldNav:!document.querySelector('.sj-nav [data-sj-tab="replenishment"]')
@@ -1977,7 +1978,7 @@ with sync_playwright() as p:
                 }),
                 neverInvent:rows.every(x=>x.status!=='SEM DADOS DE BAIXA'||x.need===0),
                 minCorrect:rows.every(x=>x.avg<=0||x.minimum>=x.avg*2-1e-6),
-                needCorrect:rows.every(x=>Math.abs(x.need-minimumRoundUp(Math.max(x.minimum-x.stock,0),x.un))<1e-6),
+                needCorrect:rows.every(x=>x.history_review||x.eligible_for_automatic_planning===false ? x.need===0 && x.need_value===0 && x.excess===0 : Math.abs(x.need-minimumRoundUp(Math.max(x.minimum-x.stock,0),x.un))<1e-6),
                 meta:window.FARM_MINIMUM_META,
                 totalHistory:window.MOVEMENTS_REVISED_META.records,
                 noOldNav:!document.querySelector('.sj-nav [data-sj-tab="replenishment"]')

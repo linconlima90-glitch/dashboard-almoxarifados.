@@ -22,6 +22,7 @@ import { applyBaixas20261203 } from './apply-baixas-20261203.mjs';
 import { applyEstoque20261203 } from './apply-estoque-20261203.mjs';
 import { applyBaixas20261204 } from './apply-baixas-20261204.mjs';
 import { applyBaixas20261207 } from './apply-baixas-20261207.mjs';
+import { applyBaixas20261208 } from './apply-baixas-20261208.mjs';
 import { applyEstoque20261204 } from './apply-estoque-20261204.mjs';
 import { applyEstoque20261207 } from './apply-estoque-20261207.mjs';
 import { applyCdiTransfers20261126 } from './apply-cdi-transfers-20261126.mjs';
@@ -40,6 +41,9 @@ let source = read('public/index.html')
   .replaceAll('Mínimo 4M', 'Mínimo 2 meses')
   .replaceAll('Mínimo Local 4M', 'Mínimo Local 2 meses')
   .replaceAll('mínimo de 4 meses', 'mínimo de 2 meses')
+  .replace('<label><input type="checkbox" value="SEM DADOS DE BAIXA" onchange="setMinimumStatuses()"> Sem dados de baixa</label>',
+    '<label><input type="checkbox" value="SEM DADOS DE BAIXA" onchange="setMinimumStatuses()"> Sem dados de baixa</label>\n'+
+    '<label><input type="checkbox" value="CONFERIR NECESSIDADE" onchange="setMinimumStatuses()"> Conferir necessidade</label>')
   .replace('Todos os anos · média com 19 observações completas', 'Todos os anos · média dos meses completos do histórico')
   .replace('2026 · média com jan–ago (8 meses completos); setembro parcial só entra na quantidade total',
     '2026 · média com jan–nov (11 meses completos); dezembro em andamento não entra na média')
@@ -157,6 +161,7 @@ report.estoqueAtualizado20261203=applyEstoque20261203(root,out);
 report.baixasAtualizadas20261204=applyBaixas20261204(root,out);
 report.estoqueAtualizado20261204=applyEstoque20261204(root,out);
 report.baixasAtualizadas20261207=applyBaixas20261207(root,out);
+report.baixasAtualizadas20261208=applyBaixas20261208(root,out);
 report.estoqueAtualizado20261207=applyEstoque20261207(root,out);
 const buyPack=JSON.parse(gunzipSync(Buffer.from(read('data/purchases-changes-20261110.b64').trim(),'base64')).toString('utf8'));
 assert.equal(buyPack.meta.sourceSHA256,'9ed21525bbab94802abd56ddf8260c9706f5b15f4a7295d20577b66b8db75405');
