@@ -500,7 +500,7 @@ for year in ('2024','2025','2026'):
 BAIXAS_AUDIT['october'].update(WITHDRAWAL_HISTORY['months']['2026-10'])
 BAIXAS_AUDIT['november'].update(WITHDRAWAL_HISTORY['months']['2026-11'])
 assert CURRENT_STOCK_AUDIT['physicalStockNotDiscountedTwice'] and CURRENT_STOCK_AUDIT['stockRecords'] == 4641
-assert json.loads((root / 'build-report.json').read_text(encoding='utf-8'))['baixasAtualizadas20261208']['withdrawalsRecords'] == BAIXAS_AUDIT['revisedRecords']
+assert json.loads((root / 'build-report.json').read_text(encoding='utf-8'))['baixasAtualizadas20261209']['withdrawalsRecords'] == BAIXAS_AUDIT['revisedRecords']
 assert CURRENT_REMESSA['withdrawals']['added'] == len(WITHDRAWAL_INPUT['withdrawals']['rows'])
 assert CURRENT_REMESSA['withdrawals']['addedCents'] == sum(row[9] for row in WITHDRAWAL_INPUT['withdrawals']['rows'])
 class QuietHandler(http.server.SimpleHTTPRequestHandler):
@@ -1111,11 +1111,11 @@ with sync_playwright() as p:
                   value:Number(document.querySelector('#erp-h-value').textContent.replace(/[^0-9,]/g,'').replace(',','.')),
                   lastDate:document.querySelector('#erp-h-body tr td')?.textContent,
                   request:performance.getEntriesByType('resource').some(x=>
-                    x.name.endsWith('/baixas-detalhe-2026.json.gz?v=20261208-103628'))
+                    x.name.endsWith('/baixas-detalhe-2026.json.gz?v=20261209-123625'))
                 })""")
                 assert daily_history['records']==BAIXAS_AUDIT['annual']['2026']['records'],daily_history
                 assert abs(daily_history['value']-BAIXAS_AUDIT['annual']['2026']['value'])<0.01,daily_history
-                assert daily_history['lastDate']=='07/12/2026' and daily_history['request'],daily_history
+                assert daily_history['lastDate']=='08/12/2026' and daily_history['request'],daily_history
                 page.locator('#full-movement-history > summary').click()
             else:
                 assert not historical['historyPanel'], 'Consulta consolidada nao pertence ao piloto'
