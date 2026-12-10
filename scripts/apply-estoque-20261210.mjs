@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import {brotliDecompressSync, gunzipSync, gzipSync} from 'node:zlib';
 
 export function applyEstoque20261210(root,out){
- const source='Estoques_analitico(20261210-125515).xlsx';
+ const source='Estoques_analitico(20261210-125640).xlsx';
  const file=path.join(root,'data/stock-snapshot-20261210.b64');
  const raw=fs.readFileSync(file,'utf8').trim();
  const pack=JSON.parse(brotliDecompressSync(Buffer.from(raw,'base64')).toString('utf8'));
