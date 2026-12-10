@@ -500,6 +500,20 @@ for year in ('2024','2025','2026'):
 BAIXAS_AUDIT['october'].update(WITHDRAWAL_HISTORY['months']['2026-10'])
 BAIXAS_AUDIT['november'].update(WITHDRAWAL_HISTORY['months']['2026-11'])
 assert CURRENT_STOCK_AUDIT['physicalStockNotDiscountedTwice'] and CURRENT_STOCK_AUDIT['stockRecords'] == 4668
+
+# The ERP moved ordinary work uniforms out of EPI. Keep the whole historical
+# product consumption, dates and values, but use the current official product group.
+uniform_audit = json.loads((root / 'dist/uniformes-reclassificacao-20261210.json').read_text(encoding='utf-8'))
+assert uniform_audit['classificationOnly'] and uniform_audit['changed'] >= 6
+assert uniform_audit['withdrawalRecords'] == 24081
+base_text = (root / 'dist/movement-full-base-20261103.js').read_text(encoding='utf-8')
+uniform_base = json.loads(base_text.removeprefix('window.MOVEMENTS_COMPLETE_20261103=').strip().rstrip(';'))
+groups = uniform_base['dict']['group']
+uniform_products = {str(p[0]): groups[p[2]] for p in uniform_base['dict']['product']}
+for code in ('150227','150228','150230','150231','150232','150233'):
+    assert uniform_products[code] == 'UNIFORMES', (code, uniform_products[code])
+assert uniform_products['102700'] == 'EPI ESTOQUE'
+
 assert json.loads((root / 'build-report.json').read_text(encoding='utf-8'))['baixasAtualizadas20261210']['withdrawalsRecords'] == BAIXAS_AUDIT['revisedRecords']
 assert CURRENT_REMESSA['withdrawals']['added'] == len(WITHDRAWAL_INPUT['withdrawals']['rows'])
 assert CURRENT_REMESSA['withdrawals']['addedCents'] == sum(row[9] for row in WITHDRAWAL_INPUT['withdrawals']['rows'])
