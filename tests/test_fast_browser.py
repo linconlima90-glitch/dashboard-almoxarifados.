@@ -504,8 +504,8 @@ assert CURRENT_STOCK_AUDIT['physicalStockNotDiscountedTwice'] and CURRENT_STOCK_
 # The ERP moved ordinary work uniforms out of EPI. Keep the whole historical
 # product consumption, dates and values, but use the current official product group.
 uniform_audit = json.loads((root / 'dist/uniformes-reclassificacao-20261210.json').read_text(encoding='utf-8'))
-assert uniform_audit['classificationOnly'] and uniform_audit['changed'] >= 6
-assert uniform_audit['withdrawalRecords'] == 24081
+assert uniform_audit['classificationOnly'] and uniform_audit['changed'] + uniform_audit['alreadyCorrect'] >= 12
+assert uniform_audit['withdrawalRecords'] == 24259
 base_text = (root / 'dist/movement-full-base-20261103.js').read_text(encoding='utf-8')
 uniform_base = json.loads(base_text.removeprefix('window.MOVEMENTS_COMPLETE_20261103=').strip().rstrip(';'))
 groups = uniform_base['dict']['group']
@@ -514,7 +514,7 @@ for code in ('150227','150228','150230','150231','150232','150233'):
     assert uniform_products[code] == 'UNIFORMES', (code, uniform_products[code])
 assert uniform_products['102700'] == 'EPI ESTOQUE'
 
-assert json.loads((root / 'build-report.json').read_text(encoding='utf-8'))['baixasAtualizadas20261210']['withdrawalsRecords'] == BAIXAS_AUDIT['revisedRecords']
+assert json.loads((root / 'build-report.json').read_text(encoding='utf-8'))['baixasAtualizadas20261215']['withdrawalsRecords'] == BAIXAS_AUDIT['revisedRecords']
 assert CURRENT_REMESSA['withdrawals']['added'] == len(WITHDRAWAL_INPUT['withdrawals']['rows'])
 assert CURRENT_REMESSA['withdrawals']['addedCents'] == sum(row[9] for row in WITHDRAWAL_INPUT['withdrawals']['rows'])
 class QuietHandler(http.server.SimpleHTTPRequestHandler):
@@ -1125,11 +1125,11 @@ with sync_playwright() as p:
                   value:Number(document.querySelector('#erp-h-value').textContent.replace(/[^0-9,]/g,'').replace(',','.')),
                   lastDate:document.querySelector('#erp-h-body tr td')?.textContent,
                   request:performance.getEntriesByType('resource').some(x=>
-                    x.name.endsWith('/baixas-detalhe-2026.json.gz?v=20261210-124552'))
+                    x.name.endsWith('/baixas-detalhe-2026.json.gz?v=20261215-171031'))
                 })""")
                 assert daily_history['records']==BAIXAS_AUDIT['annual']['2026']['records'],daily_history
                 assert abs(daily_history['value']-BAIXAS_AUDIT['annual']['2026']['value'])<0.01,daily_history
-                assert daily_history['lastDate']=='09/12/2026' and daily_history['request'],daily_history
+                assert daily_history['lastDate']=='14/12/2026' and daily_history['request'],daily_history
                 page.locator('#full-movement-history > summary').click()
             else:
                 assert not historical['historyPanel'], 'Consulta consolidada nao pertence ao piloto'

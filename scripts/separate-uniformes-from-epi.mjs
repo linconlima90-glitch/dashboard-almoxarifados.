@@ -24,7 +24,7 @@ export function separateUniformesFromEpi(root,out){
  const marker='window.MOVEMENTS_COMPLETE_20261103=';
  assert(source.startsWith(marker));
  const movement=JSON.parse(source.slice(marker.length).trim().replace(/;$/,''));
- assert.equal(movement.meta.records,24081);
+ assert.equal(movement.meta.records,24259);
  const groups=movement.dict.group,uniformIndex=groups.indexOf('UNIFORMES'),epiIndex=groups.indexOf('EPI ESTOQUE');
  assert(uniformIndex>=0&&epiIndex>=0,'Uniform and EPI groups must both exist');
  let changed=0,already=0,matchingCodes=0;
@@ -47,7 +47,7 @@ export function separateUniformesFromEpi(root,out){
  }
  const respirator=movement.dict.product.find(p=>String(p[0])==='102700');
  assert(respirator&&respirator[2]===epiIndex,'Protective equipment must remain EPI');
- assert(changed>=6,'Historical uniform classification unchanged unexpectedly');
+ assert(changed+already>=12,'Historic uniforms must remain in their correct group');
  fs.writeFileSync(filepath,marker+JSON.stringify(movement)+';\n','utf8');
  const audit={source:stock.meta.source,date:stock.meta.date,stockUniformCodes:officialUniforms.size,
    codesInWithdrawalHistory:matchingCodes,changed,alreadyCorrect:already,modified,
