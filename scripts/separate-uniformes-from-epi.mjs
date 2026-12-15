@@ -47,7 +47,7 @@ export function separateUniformesFromEpi(root,out){
  }
  const respirator=movement.dict.product.find(p=>String(p[0])==='102700');
  assert(respirator&&respirator[2]===epiIndex,'Protective equipment must remain EPI');
- assert(changed>=6,'Historical uniform classification unchanged unexpectedly');
+ assert(changed+already>=12,'Historic uniforms must remain in their correct group');
  fs.writeFileSync(filepath,marker+JSON.stringify(movement)+';\n','utf8');
  const audit={source:stock.meta.source,date:stock.meta.date,stockUniformCodes:officialUniforms.size,
    codesInWithdrawalHistory:matchingCodes,changed,alreadyCorrect:already,modified,
