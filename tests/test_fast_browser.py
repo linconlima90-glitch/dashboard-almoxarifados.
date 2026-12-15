@@ -1042,6 +1042,33 @@ with sync_playwright() as p:
             assert stockmeta['emitted']==EXPECTED_STOCK_DATE, stockmeta
             assert abs(stockmeta['total']-(EXPECTED_STOCK_ERP+stockmeta['adjustment']/100))<0.01 and stockmeta['warehouses']==CURRENT_STOCK_AUDIT['stockWarehouses'], stockmeta
             assert stockmeta['preserveHistory'] and stockmeta['preserveMin'], stockmeta
+
+            active_locations=page.evaluate("""() => {
+                const actual=new Set(STOCK.map(x=>String(x.local)));
+                const shown=[...document.querySelectorAll('#fLocal option')]
+                    .map(o=>o.value).filter(Boolean);
+                const valid=x=>actual.has(String(x.local));
+                return {
+                    expected:actual.size,
+                    locations:LOCATIONS.length,
+                    displayed:shown.length,
+                    unique:new Set(shown).size,
+                    exact:shown.every(x=>actual.has(x)),
+                    allLocationsMatch:LOCATIONS.every(valid),
+                    movements:movementFiltered().every(valid),
+                    purchases:purchasesFiltered().every(valid),
+                    minimum:minimumBaseRows().every(x=>valid(x)||
+                        (typeof CDI_CHUA_MIN_LOCAL!=='undefined'&&x.local===CDI_CHUA_MIN_LOCAL)),
+                    historyRetained:window.MOVEMENTS_REVISED_META.records>=24081
+                };
+            }""")
+            assert (active_locations['expected']==active_locations['displayed']==
+                    active_locations['unique']==active_locations['locations']==
+                    CURRENT_STOCK_AUDIT['stockWarehouses']),active_locations
+            assert (active_locations['exact'] and active_locations['allLocationsMatch'] and
+                    active_locations['movements'] and active_locations['purchases'] and
+                    active_locations['minimum'] and active_locations['historyRetained']),active_locations
+
             # CDI demand must read the current physical 30115 stock by product
             # and unit, including products added after the original base.
             cdi_current=page.evaluate("""() => {
