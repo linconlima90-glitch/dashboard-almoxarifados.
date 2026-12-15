@@ -38,23 +38,25 @@
     changes:[]};
   // Escopo gerencial aprovado em 15/12/2026: estes locais nao compoem o estoque do dashboard.
   // A fotografia original do ERP (P.rows) permanece integra para auditoria.
+  // Lista positiva dos 12 locais da fotografia validada em 15/12/2026 15:54:31.
+  // Usar codigo ERP + nome: qualquer local adicional fica fora dos totais.
+  const allowedWarehouseCodes=new Set([
+    '10114','10118','10150','160115','20115','20122',
+    '20215','30115','30615','50115','510122','570115'
+  ]);
+  const normalizeWarehouseCode=value=>String(value??'').replace(/\\.0$/,'').trim();
+  window.DB_ALLOWED_STOCK_WAREHOUSE_CODES=allowedWarehouseCodes;
   const excludedWarehouseNames=new Set([
-    'UDG SZ',
-    'ALMOXARIFADO GERAL G TIVOLI',
-    'UDG CHUA',
-    'ALMOXARIFADO GERAL G EXPER',
-    'QUARENTENARIO CANANEIA',
-    'ALMOXARIFADO GERAL G CHUA',
-    'ALMOXARIFADO GERAL G S JOAO',
-    'QUARENTENARIO ANDRADE',
-    'TERMINACAO G ARAGAO'
+    'UDG SZ','ALMOXARIFADO GERAL G TIVOLI','UDG CHUA',
+    'ALMOXARIFADO GERAL G EXPER','QUARENTENARIO CANANEIA',
+    'ALMOXARIFADO GERAL G CHUA','ALMOXARIFADO GERAL G S JOAO',
+    'QUARENTENARIO ANDRADE','TERMINACAO G ARAGAO'
   ]);
   const normalizeWarehouseName=value=>String(value??'').normalize('NFD')
-    .replace(/[\u0300-\u036f]/g,'').toUpperCase().replace(/\s+/g,' ').trim();
+    .replace(/[\\u0300-\\u036f]/g,'').toUpperCase().replace(/\\s+/g,' ').trim();
   window.DB_EXCLUDED_STOCK_WAREHOUSES=excludedWarehouseNames;
-  // ALMOXARIFADO GERAL FAZENDA SACO SAO FRANCISCO permanece expressamente incluido.
   for(const row of P.rows){
-    if(excludedWarehouseNames.has(normalizeWarehouseName(row[2])))continue;
+    if(!allowedWarehouseCodes.has(normalizeWarehouseCode(row[1])) || excludedWarehouseNames.has(normalizeWarehouseName(row[2])))continue;
     let x={};cols.forEach((c,i)=>x[c]=row[i]);
     if(typeof window.DB_NORMALIZE_STOCK_UNIT==='function'){
       x=window.DB_NORMALIZE_STOCK_UNIT(x,P.meta);
