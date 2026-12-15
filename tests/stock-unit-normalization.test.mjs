@@ -147,19 +147,19 @@ test('build real: estoque ERP 01/12 ja traz arame em metros, mantendo o saldo fi
   assert.equal(c.CURRENT_STOCK_META.normalizacaoUnidades.length, 0);
   const rawCents = evaluate('CURRENT_STOCK_20260911.rows.reduce((sum,row)=>sum+Math.round(Number(row[9])*100),0)', 'erp-cents');
   const managerialCents = stocks.reduce((sum, row) => sum + Math.round(Number(row.valor_estoque) * 100), 0);
-  const excluded = c.DB_EXCLUDED_STOCK_WAREHOUSES;
-  const normalizeLocal = value => String(value ?? '').normalize('NFD')
-    .replace(/[\\u0300-\\u036f]/g, '').toUpperCase().replace(/\\s+/g, ' ').trim();
-  const excludedRawCents = evaluate('CURRENT_STOCK_20260911.rows', 'erp-rows')
-    .filter(row => excluded.has(normalizeLocal(row[2])))
+  const allowed = c.DB_ALLOWED_STOCK_WAREHOUSE_CODES;
+  const normalizeCode = value => String(value ?? '').replace(/\\.0$/, '').trim();
+  const erpRows = evaluate('CURRENT_STOCK_20260911.rows', 'erp-rows');
+  const excludedRawCents = erpRows
+    .filter(row => !allowed.has(normalizeCode(row[1])))
     .reduce((sum, row) => sum + Math.round(Number(row[9]) * 100), 0);
-  assert.equal(excluded.size, 9);
-  assert.equal(stocks.some(row => excluded.has(normalizeLocal(row.local))), false,
-    'Os nove locais excluidos nao podem compor o estoque gerencial');
-  assert.equal(stocks.some(row => normalizeLocal(row.local) === 'ALMOXARIFADO GERAL FAZENDA SACO SAO FRANCISCO'), true,
+  assert.equal(allowed.size, 12);
+  assert.equal(stocks.every(row => allowed.has(normalizeCode(row.codigo_local))), true,
+    'Somente os doze locais autorizados podem compor o estoque gerencial');
+  assert.equal(stocks.some(row => normalizeCode(row.codigo_local) === '160115'), true,
     'O almoxarifado da Fazenda Saco Sao Francisco deve permanecer');
   assert.equal(managerialCents, rawCents - excludedRawCents + c.DB_APPROVED_PRODUCT_COST_AUDIT.deltaCents,
-    'O estoque gerencial exclui somente os locais autorizados, preservando ajustes de custo e ERP');
+    'O estoque gerencial exclui locais fora da lista positiva e preserva o ERP');
   const appliedBefore = evaluate('JSON.stringify(STOCK)', 'applied-before');
   evaluate(read('public/current-stock-apply-20260911.js'), 'stock-apply-again');
   assert.equal(evaluate('JSON.stringify(STOCK)', 'applied-again'), appliedBefore);
