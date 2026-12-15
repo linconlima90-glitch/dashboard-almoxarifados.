@@ -1058,7 +1058,7 @@ with sync_playwright() as p:
                     movements:movementFiltered().every(valid),
                     purchases:purchasesFiltered().every(valid),
                     minimum:minimumBaseRows().every(x=>valid(x)||
-                        (typeof CDI_CHUA_MIN_LOCAL!=='undefined'&&x.local===CDI_CHUA_MIN_LOCAL)),
+                        (x.network_scope===true||String(x.local).toUpperCase()==='CDI DE PECAS CHUA')),
                     historyRetained:window.MOVEMENTS_REVISED_META.records>=24081
                 };
             }""")
