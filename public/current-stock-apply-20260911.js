@@ -90,6 +90,31 @@
   next.sort((a,b)=>(Number(b.valor_estoque)||0)-(Number(a.valor_estoque)||0)||String(a.local).localeCompare(String(b.local),'pt-BR'));
   STOCK.splice(0,STOCK.length,...next);
 
+  // O painel operacional deve mostrar apenas locais com saldo na fotografia vigente.
+  // Historicos integrais de compras e baixas continuam preservados nas bases fonte.
+  const activeStockLocals=new Set(STOCK.map(x=>String(x.local)));
+  window.DB_ACTIVE_STOCK_LOCALS=activeStockLocals;
+  const locSelect=document.getElementById('fLocal');
+  if(locSelect){
+    const previousValue=locSelect.value;
+    const ordered=[...activeStockLocals].sort((a,b)=>a.localeCompare(b,'pt-BR'));
+    locSelect.replaceChildren(new Option('Todos',''),...ordered.map(v=>new Option(v,v)));
+    locSelect.value=activeStockLocals.has(previousValue)?previousValue:'';
+  }
+  for(const name of ['movementFiltered','purchasesFiltered','benchmarkRowsFiltered','minimumBaseRows']){
+    const original=window[name];
+    if(typeof original!=='function'||original.__activeWarehouseWrapper)continue;
+    const scoped=function(...args){
+      const result=original.apply(this,args);
+      if(!Array.isArray(result))return result;
+      return result.filter(x=>activeStockLocals.has(String(x.local))||
+        (name==='minimumBaseRows'&&(x.network_scope===true||String(x.local).toUpperCase()==='CDI DE PECAS CHUA')));
+    };
+    scoped.__activeWarehouseWrapper=true;
+    window[name]=scoped;
+  }
+
+
   if(typeof PRODUCTS!=='undefined'){
     const pa=new Map();
     for(const x of STOCK){
