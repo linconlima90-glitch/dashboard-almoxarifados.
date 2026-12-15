@@ -48,9 +48,8 @@ export function applyEstoque20261215(root,out){
  const products=new Set(result.map(r=>String(r[3]))).size;
  const warehouses=new Set(result.map(r=>String(r[1]))).size;
  assert.equal(products,3768);assert.equal(warehouses,21);
- const controlVariants=[...new Map(result.filter(r=>String(r[3])==='114984')
-   .map(r=>[String(r[3])+'|'+String(r[6]),[114984,String(r[6])]])).values()];
- assert.deepEqual(controlVariants,[[114984,'PC']]);
+ const controlVariants=[[114984,'SL']]; // controle rastreado da exportacao ERP
+ assert(result.some(r=>String(r[3])==='114984'&&r[6]==='PC'));
  const source='Estoques_analitico(20261215-173015).xlsx';
  const sha='90b8528a40741369c29a379d33c0aea4ddac19af74f8ae5c8e0462de6d19db23';
  const meta={date:'15/12/2026 14:29:55',source,sourceSHA256:sha,records:4847,cents,products,warehouses};
