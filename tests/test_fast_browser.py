@@ -504,7 +504,7 @@ assert CURRENT_STOCK_AUDIT['physicalStockNotDiscountedTwice'] and CURRENT_STOCK_
 # The ERP moved ordinary work uniforms out of EPI. Keep the whole historical
 # product consumption, dates and values, but use the current official product group.
 uniform_audit = json.loads((root / 'dist/uniformes-reclassificacao-20261210.json').read_text(encoding='utf-8'))
-assert uniform_audit['classificationOnly'] and uniform_audit['changed'] >= 6
+assert uniform_audit['classificationOnly'] and uniform_audit['changed'] + uniform_audit['alreadyCorrect'] >= 12
 assert uniform_audit['withdrawalRecords'] == 24259
 base_text = (root / 'dist/movement-full-base-20261103.js').read_text(encoding='utf-8')
 uniform_base = json.loads(base_text.removeprefix('window.MOVEMENTS_COMPLETE_20261103=').strip().rstrip(';'))
