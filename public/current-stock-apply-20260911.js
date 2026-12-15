@@ -50,7 +50,7 @@
     'TERMINACAO G ARAGAO'
   ]);
   const normalizeWarehouseName=value=>String(value??'').normalize('NFD')
-    .replace(/[\\u0300-\\u036f]/g,'').toUpperCase().replace(/\\s+/g,' ').trim();
+    .replace(/[\u0300-\u036f]/g,'').toUpperCase().replace(/\s+/g,' ').trim();
   window.DB_EXCLUDED_STOCK_WAREHOUSES=excludedWarehouseNames;
   // ALMOXARIFADO GERAL FAZENDA SACO SAO FRANCISCO permanece expressamente incluido.
   for(const row of P.rows){
