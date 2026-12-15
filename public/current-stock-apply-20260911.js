@@ -108,7 +108,7 @@
       const result=original.apply(this,args);
       if(!Array.isArray(result))return result;
       return result.filter(x=>activeStockLocals.has(String(x.local))||
-        (name==='minimumBaseRows'&&typeof CDI_CHUA_MIN_LOCAL!=='undefined'&&x.local===CDI_CHUA_MIN_LOCAL));
+        (name==='minimumBaseRows'&&(x.network_scope===true||String(x.local).toUpperCase()==='CDI DE PECAS CHUA')));
     };
     scoped.__activeWarehouseWrapper=true;
     window[name]=scoped;
