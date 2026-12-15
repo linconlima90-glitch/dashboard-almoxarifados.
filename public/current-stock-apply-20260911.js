@@ -44,7 +44,7 @@
     '10114','10118','10150','160115','20115','20122',
     '20215','30115','30615','50115','510122','570115'
   ]);
-  const normalizeWarehouseCode=value=>String(value??'').replace(/\\.0$/,'').trim();
+  const normalizeWarehouseCode=value=>String(value??'').replace(/\.0$/,'').trim();
   window.DB_ALLOWED_STOCK_WAREHOUSE_CODES=allowedWarehouseCodes;
   const excludedWarehouseNames=new Set([
     'UDG SZ','ALMOXARIFADO GERAL G TIVOLI','UDG CHUA',
@@ -53,7 +53,7 @@
     'QUARENTENARIO ANDRADE','TERMINACAO G ARAGAO'
   ]);
   const normalizeWarehouseName=value=>String(value??'').normalize('NFD')
-    .replace(/[\\u0300-\\u036f]/g,'').toUpperCase().replace(/\\s+/g,' ').trim();
+    .replace(/[\u0300-\u036f]/g,'').toUpperCase().replace(/\s+/g,' ').trim();
   window.DB_EXCLUDED_STOCK_WAREHOUSES=excludedWarehouseNames;
   for(const row of P.rows){
     if(!allowedWarehouseCodes.has(normalizeWarehouseCode(row[1])) || excludedWarehouseNames.has(normalizeWarehouseName(row[2])))continue;
