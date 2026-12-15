@@ -6,7 +6,7 @@ import {brotliDecompressSync} from 'node:zlib';
 export function separateUniformesFromEpi(root,out){
  const stock=JSON.parse(fs.readFileSync(path.join(out,'stock-snapshot-20261215.json'),'utf8'));
  assert.equal(stock.meta.date,'15/12/2026 14:29:55');
- assert.equal(stock.meta.sourceSHA256,'90b8528a40741369c29a379d33c0aea4ddac19af74f8ae5c8e0462de6d19db');
+ assert.equal(stock.meta.sourceSHA256,'90b8528a40741369c29a379d33c0aea4ddac19af74f8ae5c8e0462de6d19db23');
  // Reclassify by the exact ERP product code, never by fuzzy product names.
  const groupByCode=new Map();
  for(const r of stock.rows){
