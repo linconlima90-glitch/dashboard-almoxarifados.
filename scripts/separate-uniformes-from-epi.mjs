@@ -24,7 +24,7 @@ export function separateUniformesFromEpi(root,out){
  const marker='window.MOVEMENTS_COMPLETE_20261103=';
  assert(source.startsWith(marker));
  const movement=JSON.parse(source.slice(marker.length).trim().replace(/;$/,''));
- assert.equal(movement.meta.records,24081);
+ assert.equal(movement.meta.records,24259);
  const groups=movement.dict.group,uniformIndex=groups.indexOf('UNIFORMES'),epiIndex=groups.indexOf('EPI ESTOQUE');
  assert(uniformIndex>=0&&epiIndex>=0,'Uniform and EPI groups must both exist');
  let changed=0,already=0,matchingCodes=0;
