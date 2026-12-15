@@ -36,7 +36,25 @@
   const unitAudit={positions:0,originalCents:0,normalizedCents:0,deltaCents:0,
     policy:'Quantidade e custo na mesma unidade de consumo. A posição original do ERP e seu valor total são preservados.',
     changes:[]};
+  // Escopo gerencial aprovado em 15/12/2026: estes locais nao compoem o estoque do dashboard.
+  // A fotografia original do ERP (P.rows) permanece integra para auditoria.
+  const excludedWarehouseNames=new Set([
+    'UDG SZ',
+    'ALMOXARIFADO GERAL G TIVOLI',
+    'UDG CHUA',
+    'ALMOXARIFADO GERAL G EXPER',
+    'QUARENTENARIO CANANEIA',
+    'ALMOXARIFADO GERAL G CHUA',
+    'ALMOXARIFADO GERAL G S JOAO',
+    'QUARENTENARIO ANDRADE',
+    'TERMINACAO G ARAGAO'
+  ]);
+  const normalizeWarehouseName=value=>String(value??'').normalize('NFD')
+    .replace(/[\\u0300-\\u036f]/g,'').toUpperCase().replace(/\\s+/g,' ').trim();
+  window.DB_EXCLUDED_STOCK_WAREHOUSES=excludedWarehouseNames;
+  // ALMOXARIFADO GERAL FAZENDA SACO SAO FRANCISCO permanece expressamente incluido.
   for(const row of P.rows){
+    if(excludedWarehouseNames.has(normalizeWarehouseName(row[2])))continue;
     let x={};cols.forEach((c,i)=>x[c]=row[i]);
     if(typeof window.DB_NORMALIZE_STOCK_UNIT==='function'){
       x=window.DB_NORMALIZE_STOCK_UNIT(x,P.meta);
