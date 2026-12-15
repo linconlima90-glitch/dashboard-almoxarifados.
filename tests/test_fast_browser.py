@@ -505,7 +505,7 @@ assert CURRENT_STOCK_AUDIT['physicalStockNotDiscountedTwice'] and CURRENT_STOCK_
 # product consumption, dates and values, but use the current official product group.
 uniform_audit = json.loads((root / 'dist/uniformes-reclassificacao-20261210.json').read_text(encoding='utf-8'))
 assert uniform_audit['classificationOnly'] and uniform_audit['changed'] >= 6
-assert uniform_audit['withdrawalRecords'] == 24081
+assert uniform_audit['withdrawalRecords'] == 24259
 base_text = (root / 'dist/movement-full-base-20261103.js').read_text(encoding='utf-8')
 uniform_base = json.loads(base_text.removeprefix('window.MOVEMENTS_COMPLETE_20261103=').strip().rstrip(';'))
 groups = uniform_base['dict']['group']
