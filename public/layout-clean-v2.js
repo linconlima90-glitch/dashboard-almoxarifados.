@@ -34,6 +34,7 @@
     {id:'resumo',label:'Resumo',views:['geral','executivo'],sections:[
       {view:'geral',label:'Resumo',views:['geral','executivo']}
     ]},
+    {id:'inteligencia',label:'Inteligência',views:['inteligencia'],sections:[{view:'inteligencia',label:'Alertas e oportunidades',views:['inteligencia']}]},
     {id:'estoque',label:'Estoque',views:['estoque','sem-baixas','minimo','cdi','baixas','inventarios'],sections:[
       {view:'estoque',label:'Posição de estoque',views:['estoque','sem-baixas'],modes:[['estoque','Todos os itens'],['sem-baixas','Sem baixas']]},
       {view:'minimo',label:'Reposição',views:['minimo','cdi'],modes:[['minimo','Almoxarifados'],['cdi','CDI / rede']]},
@@ -54,6 +55,7 @@
   const filterLabels={fEmpresa:'Empresa',fLocal:'Almoxarifado',fGrupo:'Grupo',fUn:'Unidade',fFornecedor:'Fornecedor',fBusca:'Busca'};
   const filterIds=Object.keys(filterLabels),physicalFilterIds=filterIds.filter(id=>id!=='fFornecedor');
   const profiles={
+    inteligencia:{scope:'own',ids:[],note:'Análise dos relatórios carregados. Operações e correções devem ser feitas no Sankhya.'},
     geral:{scope:'mixed',ids:filterIds,note:'Estoque, capital e compras seguem os filtros gerais; os cartões de sem baixas, reposição e resultados indicam o recorte da respectiva análise.'},
     estoque:{scope:'mixed',ids:filterIds,note:'A posição considera os filtros gerais e a seleção de almoxarifado, grupo e produto desta consulta.'},
     'sem-baixas':{scope:'own',ids:[],note:'Use os filtros próprios abaixo. O modo distingue ausência de baixas em toda a rede e somente no almoxarifado selecionado.'},
@@ -234,4 +236,12 @@
   const execKpis=$('#view-executivo .exec-kpis');if(execKpis){const primaryLabels=new Set(['Valor em estoque','Necessidade bruta de reposição','Potencial de transferência interna','Compra após transferências','Economia potencial em compras','Itens abaixo do mínimo']);$$('.exec-kpi',execKpis).forEach(k=>{const label=$('.k',k)?.textContent.trim();if(!primaryLabels.has(label))k.classList.add('clean-secondary')});const tw=document.createElement('div');tw.className='clean-kpi-toggle-wrap';const tb=document.createElement('button');tb.type='button';tb.className='clean-kpi-toggle';tb.textContent='Mostrar todos os indicadores';tb.addEventListener('click',()=>{const show=execKpis.classList.toggle('clean-show-all');tb.textContent=show?'Mostrar somente os principais':'Mostrar todos os indicadores'});tw.appendChild(tb);execKpis.insertAdjacentElement('afterend',tw)}
   $$('#view-executivo .exec-section').forEach((section,i)=>{const head=$('.exec-section-head',section);if(!head)return;head.setAttribute('role','button');head.setAttribute('tabindex','0');const toggle=()=>section.classList.toggle('clean-open');head.addEventListener('click',toggle);head.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();toggle()}});if(i===0)section.classList.add('clean-open')});
   refresh();
+  // Carregamento independente da central de analises, sem alterar a base ERP.
+  if(!document.querySelector('script[data-db-inteligencia]')){
+    const intelligenceScript=document.createElement('script');
+    intelligenceScript.src='/inteligencia-estoque-20261216.js';
+    intelligenceScript.dataset.dbInteligencia='1';
+    intelligenceScript.defer=true;
+    document.body.appendChild(intelligenceScript);
+  }
 })();
