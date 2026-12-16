@@ -22,7 +22,9 @@ export function separateUniformesFromEpi(root,out){
  const marker='window.MOVEMENTS_COMPLETE_20261103=';
  assert(source.startsWith(marker));
  const movement=JSON.parse(source.slice(marker.length).trim().replace(/;$/,''));
- assert.equal(movement.meta.records,24259);
+ assert(Number.isInteger(movement.meta.records)&&movement.meta.records>20000,'Invalid reconciled withdrawal count');
+ assert.equal(movement.meta.snapshotReplacesHistoricalMonths,true,'Sep-Dec snapshot reconciliation is required');
+ assert.equal(movement.meta.sourceFile,'Conferencia_de_custo_X_baixas_(Fora_a_Transferencia)(20261216-132224).xlsx');
  const groups=movement.dict.group,uniformIndex=groups.indexOf('UNIFORMES'),epiIndex=groups.indexOf('EPI ESTOQUE');
  assert(uniformIndex>=0&&epiIndex>=0,'Uniform and EPI groups must both exist');
  let changed=0,already=0,matchingCodes=0;
